@@ -1,0 +1,10 @@
+source "https://rubygems.org"
+
+ruby ">= 3.4"
+gem "rails", "~> 8.1.0"
+gem "json", "~> 3.3"
+gem "puma", "~> 7.0"
+gem "mcp", "~> 1.14"
+gem "oxc", "~> 0.163.0"
+gem "rubyzip", "~> 3.7"
+gem "sqlite3", "~> 2.10"

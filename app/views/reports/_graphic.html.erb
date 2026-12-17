@@ -1,0 +1,25 @@
+<% if (diagram = @report.diagram) %>
+  <% points, edges = diagram %>
+  <div class="graph">
+    <svg viewBox="0 0 660 220" role="group" aria-label="Selected local imports">
+      <% edges.each do |(x, y), (tx, ty)| %>
+        <path d="M<%= x + 79 %>,<%= y %> C<%= x + 139 %>,<%= y %> <%= tx - 139 %>,<%= ty %> <%= tx - 79 %>,<%= ty %>"/>
+      <% end %>
+      <% points.each_with_index do |(name, (x, y)), i| %>
+        <a href="<%= url_for(tab: "Modules", q: name) %>" aria-label="<%= name %>" class="<%= "entry" if i.zero? %>">
+          <title><%= name %></title>
+          <rect x="<%= x - 79 %>" y="<%= y - 23 %>" width="158" height="46" rx="8"/>
+          <text x="<%= x %>" y="<%= y + 5 %>" text-anchor="middle"><%= File.basename(name).truncate(16) %></text>
+          <% if edges.any? { |from, _| from == [x,y] } %><circle cx="<%= x + 79 %>" cy="<%= y %>" r="4"/><% end %>
+          <% unless i.zero? %><circle cx="<%= x - 79 %>" cy="<%= y %>" r="4"/><% end %>
+        </a>
+      <% end %>
+    </svg>
+    <span>Local import paths</span>
+  </div>
+<% elsif @report.entropy.fetch("blocks", []).size > 1 %>
+  <div class="graph">
+    <svg viewBox="0 0 660 200" aria-label="Block entropy"><polyline points="<%= @report.entropy_points %>"/></svg>
+    <span>Block entropy · 0–8 bits per byte</span>
+  </div>
+<% end %>

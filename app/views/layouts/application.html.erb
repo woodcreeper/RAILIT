@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <title><%= @report.name %> · Railit</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset="utf-8">
+  <%= csrf_meta_tags %>
+  <link rel="stylesheet" href="/app.css">
+  <link rel="icon" href="/mark.svg">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header><nav>
+    <a class="logo" href="/"><img src="/mark.svg" width="32" height="32" alt="">RAILIT</a>
+    <span class="local">Local only</span>
+    <button class="plain" data-open="guide"><span class="mono">&gt;_</span> CLI guide</button>
+    <button class="primary" data-open="new"><b>＋</b> New analysis</button>
+  </nav></header>
+  <main>
+    <% if alert %><p class="error" role="alert"><%= alert %></p><% end %>
+    <%= yield %>
+  </main>
+  <dialog id="guide">
+    <form method="dialog"><button aria-label="Close">×</button></form>
+    <h2>Command line</h2>
+    <p>From the Railit directory, run a local inspection or connect your agent over stdio.</p>
+    <pre>bin/rea analyze examples/orbit-notes
+bin/rea inspect-artifact ./app.zip --json
+bin/rea mcp
+bin/rea --help</pre>
+    <p>The browser accepts individual files. Use the CLI for a directory or a saved evidence bundle.</p>
+  </dialog>
+  <% [["new", "New analysis", reports_path], ["compare", "Compare files", compare_report_path(@id)]].each do |id, title, path| %>
+    <dialog id="<%= id %>">
+      <form method="dialog"><button aria-label="Close">×</button></form>
+      <h2><%= title %></h2>
+      <p><%= id == "new" ? "Choose a ZIP, ASAR, TAR, script, SQLite snapshot or binary. Files stay on this computer." : "Compare the contents of #{@report.name} with another file or archive by path and SHA-256." %></p>
+      <%= form_with url: path, multipart: true do |form| %>
+        <%= form.file_field :file, required: true, "aria-label": "Select a file" %>
+        <p>Up to 128 MiB. Reports stay in memory for up to an hour.</p>
+        <%= form.submit title, class: "primary" %>
+      <% end %>
+    </dialog>
+  <% end %>
+</body>
+</html>

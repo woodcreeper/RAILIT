@@ -1,0 +1,6 @@
+#!/usr/bin/env ruby
+require_relative "../config/boot"
+require_relative "../lib/rea"
+require_relative "../lib/rea/cli"
+
+exit Rea::CLI.new.run(ARGV)

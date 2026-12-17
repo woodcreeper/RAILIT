@@ -1,0 +1,114 @@
+:root {
+  color-scheme: light;
+  --ink: #1a2722;
+  --sub: #5f6e67;
+  --line: #dde3de;
+  --lime: #b6fa7c;
+  font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: var(--ink);
+  background: #f6f8f5;
+}
+* { box-sizing: border-box }
+body, h1, h2 { margin: 0 }
+a { text-decoration: none; color: inherit }
+button, input { font: inherit; color: inherit }
+button, .button, .primary {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 0 14px; height: 37px; background: white; border: 1px solid #d6dcd6;
+  box-shadow: 0 1px 2px #192d1c08; border-radius: 8px; font-weight: 550; cursor: pointer;
+}
+button:hover, .button:hover { background: #eef2ee }
+button svg, .button svg, .search svg { width: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round }
+.plain, .copy { padding: 0; background: none; box-shadow: none; border: none }
+.plain:hover, .copy:hover { background: transparent; text-decoration: underline }
+.primary { background: var(--ink); color: white; border-color: transparent; height: 40px; padding-inline: 17px }
+.primary:hover { background: #335345 }
+.primary b { color: var(--lime); font-size: 19px; font-weight: normal }
+.mono, .copy, .eyebrow, .graph, small, td, kbd, pre { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace }
+nav, main { width: min(1140px, 92%); margin: auto }
+header { background: white; border-bottom: 1px solid var(--line) }
+nav, .logo, .toolbar, aside, .hero, .metrics, .tabs, .filter, .search, .path, footer, .crumb { display: flex; align-items: center }
+nav { height: 73px; gap: 26px }
+.logo { font-size: 20px; font-weight: 820; letter-spacing: .055em; gap: 10px; margin-right: auto }
+.local { border-right: 1px solid var(--line); padding: 2px 24px 2px 0; font-size: 13px; color: var(--sub) }
+.local::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 8px; border-radius: 100%; background: #38a464; vertical-align: 1px }
+.toolbar, .filter, footer { justify-content: space-between }
+.toolbar { margin: 30px 0 20px }
+.crumb { gap: 13px; font-weight: 550 }
+.crumb a, footer, .filter span, dialog p { color: var(--sub); font-weight: 400 }
+.crumb span { color: #acb3ac }
+aside { gap: 10px }
+.hero { position: relative; isolation: isolate; overflow: hidden; background: #14221f; color: white; border-radius: 16px; padding: 34px 40px; gap: 26px; min-height: 246px }
+.hero::before { position: absolute; inset: 0; content: ""; background: radial-gradient(#97c4a443 1px,transparent 1px) 0 0 / 17px 17px; mask-image: linear-gradient(100deg,transparent 26%, black 84%); z-index: -1 }
+.info { flex: 1; min-width: 0 }
+.eyebrow { display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--lime) }
+.eyebrow i { background: currentColor; width: 8px; height: 8px; border-radius: 2px }
+h1 { font-size: clamp(31px, 4vw, 45px); letter-spacing: -.045em; font-weight: 640; line-height: 1.16; margin: 8px 0; overflow-wrap: anywhere }
+.copy { height: auto; font-weight: 400; font-size: 12px; color: var(--sub); position: relative }
+.copy svg { width: 14px; opacity: .8 }
+.copy.copied::after { content: "Copied"; display: grid; place-items: center; border-radius: 5px; position: absolute; inset: -4px; color: #19331e; background: var(--lime) }
+.hero .copy { color: #b4c6be }
+.metrics { margin-top: 28px; flex-wrap: wrap; row-gap: 16px }
+.metrics div { display: grid; gap: 3px; line-height: 1.25; font-size: 12px; color: #bacac2 }
+.metrics div + div { border-left: 1px solid #ffffff25; margin-left: 25px; padding-left: 25px }
+.metrics strong { font-size: 23px; color: white; font-weight: 600 }
+.graph { width: 55%; color: #b8ccc2; font-size: 11px; text-align: right }
+.graph svg { display: block; width: 100% }
+.graph rect { fill: #243a34; stroke: #789d89; stroke-width: 1.3 }
+.graph circle { fill: var(--lime); stroke: #18231e; stroke-width: 1.5 }
+.graph path, .graph polyline { fill: none; stroke: #a3dc8f; stroke-width: 1.7 }
+.graph text { fill: white; font-size: 15px }
+.graph .entry rect, .graph a:hover rect { fill: var(--lime); stroke: var(--lime) }
+.graph .entry text, .graph a:hover text { fill: #172b23; font-weight: 600 }
+.panel { margin-top: 26px; border: 1px solid var(--line); border-radius: 13px; background: white; overflow: hidden; box-shadow: 0 2px 4px #19362103 }
+.tabs { gap: 28px; padding: 0 24px; border-bottom: 1px solid var(--line); overflow-x: auto }
+.tabs a { padding: 18px 0 15px; font-weight: 540; border-bottom: 3px solid transparent; white-space: nowrap; color: var(--sub) }
+.tabs a:hover { color: var(--ink) }
+.tabs a[aria-current] { color: var(--ink); border-color: #2f7049 }
+small { font-size: 11px; padding: 3px 6px; border-radius: 5px; background: #eff2ee; margin-left: 3px }
+[aria-current] small { background: #d8f7c4; color: #1b542c }
+.filter { padding: 16px 24px; gap: 12px; font-size: 13px }
+.search { width: 290px; gap: 9px; border: 1px solid #dbe1dc; border-radius: 7px; padding: 7px 10px; color: var(--sub) }
+.search:focus-within { border-color: #368351 }
+.search input { flex: 1; outline: none; padding: 0; min-width: 0; border: none; color: var(--ink) }
+kbd { border: 1px solid var(--line); width: 19px; text-align: center; border-radius: 4px; font-size: 11px }
+.scroll { overflow-x: auto }
+table { border-collapse: collapse; text-align: left; width: 100%; font-size: 13px }
+th, td { padding: 13px 24px; border-top: 1px solid #e9ede9; overflow-wrap: anywhere; min-width: 115px; max-width: 560px }
+th { background: #f8faf7; text-transform: uppercase; font-size: 11px; letter-spacing: .08em; padding-block: 10px; color: var(--sub) }
+td { font-size: 12.5px }
+tbody tr:hover { background: #fbfdf9 }
+.path { gap: 12px; min-width: 180px; font-weight: 500 }
+.filetype { display: inline-grid; place-items: center; min-width: 32px; background: #f0f3ee; font-size: 10px; font-weight: 600; border-radius: 5px; padding: 4px; color: #455c52 }
+.tag { border: 1px solid #dfe7df; color: #486052; font-size: 11px; border-radius: 5px; padding: 3px 7px; white-space: nowrap }
+td .copy { white-space: nowrap }
+footer { padding: 18px 0 34px; font-size: 12px }
+dialog { width: min(92vw, 460px); padding: 30px; border: none; border-radius: 16px; color: inherit }
+dialog::backdrop { background: #14221f77; backdrop-filter: blur(3px) }
+dialog form[method=dialog] { float: right }
+dialog button { height: 30px; font-size: 20px; width: 30px }
+input[type=file] { width: 100%; background: #f5faf3; padding: 32px 12px; border: 1px dashed #82a48d; border-radius: 8px }
+pre { background: #14221f; color: var(--lime); padding: 15px; overflow: auto; border-radius: 9px; font-size: 12px }
+.empty, .pager { text-align: center; padding: 26px }
+.pager a, .empty a { text-decoration: underline; margin-inline: 8px }
+.error { background: #ffe8d6; padding: 14px; border-radius: 7px }
+@media (max-width: 900px) {
+  .hero { padding: 28px }
+  .metrics div + div { margin-left: 15px; padding-left: 15px }
+  .tabs { gap: 20px }
+  th, td { padding-inline: 15px }
+}
+@media (max-width: 750px) {
+  nav { gap: 13px; height: 62px }
+  nav .plain, .local { display: none }
+  .hero { flex-direction: column; align-items: stretch; gap: 16px; padding: 24px; min-height: 0 }
+  .graph { width: 100%; font-size: 10px }
+  .graph text { font-size: 17px }
+  .toolbar { align-items: flex-start; flex-direction: column; gap: 14px; margin: 18px 0 }
+  .tabs, .filter { padding-inline: 14px }
+  .search { width: 68% }
+  .metrics { margin-top: 19px }
+  .panel { margin-top: 18px }
+  .graph svg { max-height: 150px }
+  .graph { text-align: center }
+}

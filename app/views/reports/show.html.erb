@@ -1,0 +1,86 @@
+<section class="toolbar">
+  <div class="crumb"><a href="/">Workspace</a> <span>/</span> <%= @id == Report::SAMPLE ? "Sample analysis" : @report.comparison? ? "Comparison" : "Analysis" %></div>
+  <aside>
+    <% if @report.inventory? %><button data-open="compare"><svg viewBox="0 0 20 20"><path d="M2 6h15l-4-4M18 14H3l4 4"/></svg>Compare</button><% end %>
+    <a class="button" href="<%= report_path(@id, format: :json) %>" download><svg viewBox="0 0 20 20"><path d="M10 2v11m-5-5 5 5 5-5M2 13v5h16v-5"/></svg>Export JSON</a>
+  </aside>
+</section>
+<section class="hero">
+  <div class="info">
+    <div class="eyebrow"><i></i><%= @report.comparison? ? "Comparison" : @report.format.tr("-", " ") %></div>
+    <h1><%= @report.name %></h1>
+    <button class="copy" data-copy="<%= @report.sha %>" title="Copy full SHA-256">
+      SHA-256 <%= @report.sha.first(10) %>…<%= @report.sha.last(8) %>
+      <svg viewBox="0 0 20 20"><rect x="7" y="7" width="10" height="11" rx="2"/><path d="M13 5V2H2v11h3"/></svg>
+    </button>
+    <div class="metrics">
+      <% @report.metrics.each do |key, number| %>
+        <div><strong><%= number %></strong><%= key.capitalize %></div>
+      <% end %>
+    </div>
+  </div>
+  <%= render "graphic" %>
+</section>
+
+<% if @tab %>
+  <section class="panel">
+    <div class="tabs">
+      <% @report.tables.each do |key, table| %>
+        <%= link_to url_for(tab: key), "aria-current": key == @tab ? "page" : nil do %>
+          <%= key %> <small><%= table[:rows].size %></small>
+        <% end %>
+      <% end %>
+    </div>
+    <div class="filter">
+      <%= form_with url: request.path, method: :get, class: "search" do |f| %>
+        <svg viewBox="0 0 20 20"><circle cx="8" cy="8" r="6"/><path d="m13 13 5 5"/></svg>
+        <%= f.hidden_field :tab, value: @tab %>
+        <%= f.search_field :q, placeholder: "Filter #{@tab.downcase}…", value: @query, "aria-label": "Filter #{@tab.downcase}" %>
+        <% if @query.present? %><%= link_to "Clear", url_for(tab: @tab) %><% else %><kbd>/</kbd><% end %>
+      <% end %>
+      <span><%= @total %> <%= "result".pluralize(@total) %></span>
+    </div>
+    <div class="scroll">
+      <table>
+        <thead><tr><% @table[:columns].each do |title| %><th><%= title %></th><% end %></tr></thead>
+        <tbody>
+          <% @rows.each do |row| %>
+            <tr>
+              <% Array(row).each_with_index do |val, index| %>
+                <% col = @table[:columns][index] %>
+                <td>
+                  <% if val.nil? || val == [] %>—
+                  <% elsif %w[SHA-256 Before After].include?(col) %>
+                    <button class="copy" title="Copy full digest" data-copy="<%= val %>"><%= val.first(12) %>…<%= val.last(6) %>
+                      <svg viewBox="0 0 20 20"><rect x="7" y="7" width="10" height="11" rx="2"/><path d="M13 5V2H2v11h3"/></svg>
+                    </button>
+                  <% elsif col == "Size" %><%= number_to_human_size(val) %>
+                  <% elsif col == "Format" || col == "Status" %><span class="tag"><%= val %></span>
+                  <% elsif %w[Path Module Source From].include?(col) %>
+                    <div class="path"><span class="filetype"><%= File.extname(val).delete_prefix(".").upcase.first(4).presence || "BIN" %></span><%= val %></div>
+                  <% elsif val.is_a?(Array) %><%= val.join(", ") %>
+                  <% elsif val.is_a?(Hash) %><%= JSON.generate(val) %>
+                  <% else %><%= val %><% end %>
+                </td>
+              <% end %>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+      <% if @rows.empty? %><p class="empty">No matching rows. <%= link_to "Clear filter", url_for(tab: @tab) %></p><% end %>
+    </div>
+    <% if @pages > 1 %>
+      <div class="pager">
+        <%= link_to "Previous", url_for(tab: @tab, q: @query, page: @page - 1) if @page > 1 %>
+        Page <%= @page %> of <%= @pages %>
+        <%= link_to "Next", url_for(tab: @tab, q: @query, page: @page + 1) if @page < @pages %>
+      </div>
+    <% end %>
+  </section>
+<% else %>
+  <p class="empty"><%= @report.comparison? ? "No file changes found." : "No entries found." %></p>
+<% end %>
+<footer>
+  <span><%= @report.record["operation"].tr("_", " ") %> · REA v<%= @report.record["evidence_format"] %> evidence</span>
+  <%= button_to "Forget report", report_path(@id), method: :delete, class: "plain" unless @id == Report::SAMPLE %>
+</footer>
