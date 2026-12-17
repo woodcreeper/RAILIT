@@ -1,0 +1,32 @@
+<% lesson = Guide.lessons[@build.plan["lesson"]] %>
+<div class="toolbar">
+  <div class="crumb"><%= link_to "Builder", root_path %><span>/</span><%= lesson ? "Exercise" : "Rebuild" %></div>
+  <aside><%= link_to "Download HTML", download_rebuild_path(params[:id]), class: "button", download: true %>
+    <%= link_to "Rails project ↓", download_rebuild_path(params[:id], format: :zip), class: "primary", download: true %></aside>
+</div>
+<div class="workbench">
+  <div class="preview">
+    <div class="preview-bar"><strong>Live preview</strong><span>Changes here are temporary</span></div>
+    <iframe src="<%= preview_rebuild_path(params[:id]) %>" sandbox="allow-scripts allow-downloads" title="<%= @build.title %> preview"></iframe>
+  </div>
+  <section class="spec">
+    <h1><%= @build.title %></h1>
+    <p><%= @build.goal.presence || "Based on the structure of the attached file." %></p>
+    <% if @report_id %>
+      <h2>File evidence</h2>
+      <p><%= @build.source.signals.to_sentence.presence || "No behavior identified. The brief supplied the design." %></p>
+      <%= link_to "View inspection →", report_path(@report_id) %>
+    <% end %>
+    <h2><%= lesson && @build.plan["kind"] == "lab" ? "Try this" : "Included behavior" %></h2>
+    <ul><% @build.features.each do |feature| %><li><%= feature %></li><% end %></ul>
+    <% if lesson %>
+      <h2>Check your result</h2>
+      <p><%= lesson["check"] %></p>
+      <%= link_to "Back to the guide", guide_path(anchor: lesson["id"]) %>
+    <% else %>
+      <p>This starter implements the features listed above. The ZIP includes the plan and editable source.</p>
+      <%= link_to "Edit brief", root_path(revise: params[:id]), class: "button" %>
+    <% end %>
+    <%= button_to "Delete preview", rebuild_path(params[:id]), method: :delete, class: "plain" %>
+  </section>
+</div>

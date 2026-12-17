@@ -10,10 +10,11 @@ module Rea
 
     def self.inspect_file(path, block_size: 4096, offset: 0, length: nil)
       absolute = Rea.path(path)
-      raise Error, "Expected a regular file." unless File.file?(absolute)
+      state = snapshot(File.stat(absolute))
       File.open(absolute, File::RDONLY | File::NONBLOCK | File::NOFOLLOW) do |io|
-        raise Error, "Expected a regular file." unless io.stat.file?
+        raise Error, "File changed before reading." unless snapshot(io.stat) == state
         result = new.scan(io.binmode, absolute, block_size, offset, length)
+        raise Error, "File changed while reading." unless snapshot(io.stat) == state && snapshot(File.stat(absolute)) == state
         subject = Evidence.subject(absolute, result.dig("artifact", "sha256"), "file")
         options = { "path" => absolute, "block_size" => block_size, "offset" => offset, "length" => length }.compact
         Evidence.create(subject, "inspect_byte_entropy", result, parameters: options, provider: PROVIDER,
@@ -22,14 +23,22 @@ module Rea
       end
     end
 
+    def self.snapshot(stat)
+      raise Error, "Expected a regular file." unless stat.file?
+      [stat.dev, stat.ino, stat.size, stat.mode, stat.mtime, stat.ctime]
+    end
+
     def scan(io, path, block_size, offset, length)
-      raise Error, "Use a power of two from 256 to 65536." unless (256..65536).cover?(block_size) && (block_size & (block_size - 1)).zero?
+      unless block_size.is_a?(Integer) && block_size.between?(256, 65536) && (block_size & (block_size - 1)).zero?
+        raise Error, "Use a power of two from 256 to 65536."
+      end
       size = io.size
-      length ||= size - offset
-      raise Error, "Window outside file." if offset.negative? || length.negative? || offset + length > size
+      raise Error, "Offset outside file." unless offset.is_a?(Integer) && offset.between?(0, size)
+      length = size - offset if length.nil?
+      raise Error, "Window outside file." unless length.is_a?(Integer) && length.between?(0, size - offset)
       raise Error, "Increase block_size or shorten length to fit 32768 blocks." if length > 32768 * block_size
 
-      @counts = Array.new(256, 0)
+      @counts = Hash.new(0)
       @sha = Digest::SHA256.new
       blocks, runs = [], []
       consume(io, offset)
@@ -37,9 +46,8 @@ module Rea
       while io.pos < finish
         start = io.pos
         bytes = read(io, [block_size, finish - start].min)
-        counts = Array.new(256, 0)
-        bytes.each_byte { |byte| counts[byte] += 1 }
-        counts.each_with_index { |n, i| @counts[i] += n }
+        counts = bytes.each_byte.tally
+        counts.each { |byte, n| @counts[byte] += n }
         value = entropy(counts, bytes.bytesize)
         blocks << { "offset" => start, "length" => bytes.bytesize, "entropy" => value }
         level = value >= THRESHOLDS["high"] ? "high" : ("low" if value <= THRESHOLDS["low"])
@@ -76,19 +84,19 @@ module Rea
     def consume(io, count)
       while count.positive?
         bytes = read(io, [count, 65536].min)
-        bytes.each_byte { |byte| @counts[byte] += 1 }
+        bytes.each_byte.tally(@counts)
         count -= bytes.bytesize
       end
     end
 
     def entropy(counts, size)
       value = 0.0
-      counts.each do |n|
-        next if n.zero?
+      counts.each_value do |n|
         p = n.fdiv(size)
         value -= p * Math.log2(p)
       end
-      value.round(4)
+      rounded = (value * 10_000).round.fdiv(10_000)
+      rounded == rounded.to_i ? rounded.to_i : rounded
     end
   end
 end

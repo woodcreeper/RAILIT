@@ -1,0 +1,137 @@
+[hidden] { display:none !important }
+:root { --green:#0c774e; --ink:#14251e; --line:#dce4df; background:#f7f9f6 }
+:focus-visible { outline:3px solid #6dbb96; outline-offset:3px }
+nav .logo { gap:9px; letter-spacing:-.025em; font-size:23px; font-weight:900; font-style:italic }
+.nav-link { color:var(--sub); font-weight:540; position:relative; display:flex; align-items:center; height:100% }
+.nav-link:hover, .github:hover, .section-head a:hover, .postscript a:hover { color:var(--green); text-decoration:underline; text-underline-offset:5px }
+.nav-link[aria-current] { color:var(--ink); font-weight:680 }
+.nav-link[aria-current]::after { content:""; position:absolute; inset:auto 0 0; height:3px; border-radius:4px; background:var(--green) }
+.github { display:flex; padding:2px 0 2px 22px; border-left:1px solid var(--line) }
+aside { flex-wrap:wrap }
+.rebuilds:has(.studio) { background:#fbfcf9; min-height:100vh }
+.rebuilds:has(.studio)::before { content:""; position:absolute; z-index:-1; top:66px; left:0; width:100%; height:660px; background:radial-gradient(#97b4a14d .8px,transparent 1px) center top/18px 18px; mask-image:linear-gradient(black,transparent) }
+.studio { max-width:762px; margin:0 auto; padding:clamp(52px,8vh,105px) 0 52px }
+.mast { text-align:center; margin-bottom:32px }
+.mast h1 { color:#14231d; font:900 clamp(29px,8.65vw,80px)/.99 "Helvetica Neue",Arial,sans-serif; letter-spacing:-.042em; margin:0; -webkit-text-stroke:.009em; white-space:nowrap }
+.mast em { position:relative; color:var(--green); font-style:italic }
+.mast em svg { position:absolute; width:104%; height:21%; fill:#73df9d; bottom:-7%; left:-4%; transform:rotate(-2deg) }
+.mast p { font-size:clamp(18px,2.3vw,23px); letter-spacing:-.035em; margin:24px 0 0; color:#3c5147; font-weight:510 }
+#composer { padding:24px 26px 20px; border-radius:22px; background:white; box-shadow:0 16px 40px -16px #1b563426,0 2px 6px #304f3510; border:1px solid #c7d7cf; transition:box-shadow .15s }
+#composer:focus-within, #composer.dropping { border-color:#308760; box-shadow:0 0 0 4px #d8f3e0, 0 12px 30px #1d6a3512 }
+#composer.dropping { background:#eefff5 }
+#composer > label { font-size:19px; letter-spacing:-.03em; font-weight:660 }
+#goal { display:block; background:transparent; width:100%; border:none; outline:none; resize:vertical; min-height:76px; font:inherit; color:inherit; font-size:17px; padding:0; margin:9px 0 14px; line-height:1.5 }
+#goal::placeholder { color:#74827b; opacity:1 }
+.compose-bar, .postscript, .section-head, .preview-bar, .actions { display:flex; gap:12px; align-items:center }
+.attach, .postscript span { display:flex; gap:7px; align-items:center; min-width:0 }
+.attach { position:relative; border:1px dashed #b7c6bf; border-radius:10px; padding:10px 14px; color:#395448; background:#f9fbf8; font-weight:570 }
+.attach:hover, .attach:focus-within { background:#e8f7ed; border-color:var(--green) }
+#filename { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.attach input { position:absolute; inset:0; width:100%; height:100%; opacity:0; padding:0; cursor:pointer }
+.attach svg, .postscript svg { width:18px; height:18px; flex:none; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round }
+#remove { width:32px; flex:none; font-size:20px }
+.launch { margin-left:auto; flex:none; background:var(--green); height:47px; padding:0 22px; border-radius:12px; gap:20px; font-size:17px; font-weight:700 }
+.launch svg { stroke-width:2; width:18px }
+.launch:hover { background:#075438 }
+.launch:disabled { opacity:.7; cursor:progress }
+.postscript, .section-head, .preview-bar { justify-content:space-between }
+.postscript { color:var(--sub); font-size:13px; padding:14px 6px 0 }
+.postscript svg { width:15px }
+.postscript a, .section-head a { font-weight:540 }
+.starters { margin-top:42px }
+.section-head { margin-bottom:15px }
+.section-head h2 { font-size:18px; letter-spacing:-.03em }
+.section-head a, .manual a:not(.primary), .notice a, .spec a:not(.button) { color:var(--green); font-weight:600 }
+.examples, .recipe { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px }
+.example { display:flex; align-items:center; gap:10px; padding:16px 12px; font-size:16px; font-weight:640; letter-spacing:-.025em; border:1px solid var(--line); border-radius:16px; background:white; transition:transform .15s }
+.sketch { width:clamp(40px,5.5vw,58px); flex:none }
+.example span:last-child { margin-left:auto; align-self:flex-start; color:var(--sub); font-weight:400 }
+.example:hover { border-color:#7bbba1; transform:translateY(-2px) }
+.notice { margin:14px 0; text-align:center }
+.workbench { display:grid; grid-template-columns:minmax(0,2fr) minmax(270px,1fr); gap:24px; padding-bottom:40px }
+.preview, .spec, .manual details { background:white; border:1px solid var(--line); border-radius:16px; overflow:hidden }
+.preview { display:flex; flex-direction:column; min-height:560px }
+.preview-bar { font-size:13px; padding:16px 22px; border-bottom:1px solid var(--line) }
+.preview-bar span, .spec p, .manual .scope { color:var(--sub) }
+.preview iframe { display:block; border:none; flex:auto; width:100%; min-height:480px }
+.spec { padding:26px; overflow-wrap:anywhere }
+.spec h1 { font-size:30px; margin-top:0 }
+.spec h2 { margin-top:24px; font-size:15px }
+.spec ul { line-height:1.75; padding-left:19px }
+.spec li::marker { color:var(--green) }
+.spec .plain { color:#904139; height:auto; margin-top:20px; font-size:13px }
+.manual { max-width:814px; margin:52px auto; font-size:16px }
+.manual h1 { font-weight:780; font-size:clamp(34px,5.2vw,58px); line-height:1.04 }
+.manual .lead { font-size:19px; line-height:1.45; color:var(--sub) }
+.recipe { padding:0; list-style:none; counter-reset:steps; margin:36px 0 46px; font-size:15px; gap:22px }
+.recipe li { counter-increment:steps; padding-top:14px; border-top:2px solid var(--line) }
+.recipe strong { display:block; font-size:17px; letter-spacing:-.03em; margin-bottom:6px }
+.recipe strong::before { content:counter(steps) "."; color:var(--green); margin-right:7px }
+.manual .section-head h2 { font-size:24px }
+.manual input { padding:9px 14px; border-radius:12px; border:1px solid #ccd7ce; background:white; width:min(54%,280px) }
+.manual details { margin:10px 0; padding:0 22px; scroll-margin:20px }
+.manual details[open] { padding-bottom:24px }
+.manual summary { cursor:pointer; display:flex; align-items:center; justify-content:space-between; padding:19px 0; gap:10px }
+.manual summary::-webkit-details-marker { display:none }
+.manual summary span { display:flex; align-items:center; gap:15px }
+.manual summary small { color:var(--green); font-size:12px; min-width:132px; background:transparent; margin:0; padding:0 }
+.manual summary strong { font-size:18px; font-weight:630; letter-spacing:-.03em }
+.manual summary::after { content:"+"; font-size:23px; line-height:1; color:var(--green) }
+.manual details[open] summary::after { content:"−" }
+.manual details p { margin:0 0 14px }
+.manual details ol { padding-left:24px }
+.manual details li { margin-bottom:6px }
+.manual blockquote { margin:14px 0; border-left:3px solid #3c945d; padding:12px 18px; background:#f0f8ef }
+.manual .actions { flex-wrap:wrap; font-size:14px }
+.manual .scope { font-size:14px }
+.manual > .scope { margin:28px 0 }
+@media (max-width:810px) {
+  .example { flex-wrap:wrap; padding:14px; gap:4px }
+  .example span:first-of-type { width:100%; order:1; font-size:15px }
+  .sketch { width:48px }
+  .workbench { grid-template-columns:minmax(0,1fr) }
+  .preview { min-height:430px }
+  .preview iframe { min-height:400px }
+  .recipe { grid-template-columns:1fr; gap:14px; margin:22px 0 32px }
+  .manual { margin:30px auto }
+}
+@media (max-width:610px) {
+  nav { gap:18px }
+  nav .logo { font-size:20px; gap:6px }
+  nav .logo img { width:28px; height:28px }
+  .github { padding-left:12px }
+  .studio { padding:44px 0 }
+  .mast h1 { font-size:9.1vw }
+  .mast { margin-bottom:26px }
+  .mast p { margin-top:18px }
+  #composer { padding:18px }
+  #goal { font-size:16px; min-height:100px }
+  .launch { height:43px; gap:10px; padding:0 16px }
+  .starters { margin-top:32px }
+  .examples { gap:9px }
+  .manual summary span { display:block }
+  .manual summary small { display:block; margin-bottom:4px }
+  .manual details { padding:0 16px }
+  aside { gap:7px }
+  .toolbar button, .toolbar a.button, .toolbar a.primary { padding-inline:10px; height:37px; font-size:13px }
+}
+@media (max-width:460px) {
+  nav { gap:12px; font-size:13px }
+  nav .logo { font-size:18px }
+  .github { display:none }
+  .example { padding:10px; gap:6px }
+  .example span:first-of-type { font-size:13px }
+  .postscript { font-size:12px; gap:5px; padding-inline:0 }
+  .postscript span { gap:4px }
+  .preview-bar { padding:12px; font-size:12px }
+  .compose-bar { gap:6px }
+  .attach { padding:9px }
+  #composer > label { font-size:17px }
+}
+@media (max-width:355px) {
+  .example span:last-child { display:none }
+  .examples { grid-template-columns:1fr }
+  .example span:first-of-type { width:auto }
+  .postscript { flex-wrap:wrap }
+}
+@media (prefers-reduced-motion:reduce) { * { transition:none !important } }

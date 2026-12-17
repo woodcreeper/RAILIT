@@ -1,0 +1,50 @@
+#!/usr/bin/env ruby
+require "yaml"
+
+root = File.expand_path("..", __dir__)
+items = YAML.safe_load_file(File.join(root, "config/lessons.yml"))
+path = File.join(root, "docs/how-to.md")
+output = <<~'MARKDOWN'
+  <!-- Generated from config/lessons.yml by script/guide -->
+  # How to RAIL anything
+
+  **LOVE IT? WANT IT? DREAM IT? RAILIT.**
+
+  Flip It and Reverse It.
+
+  [Start RAILIT](../README.md#start) and open the [interactive guide](http://127.0.0.1:3000/how-to). Choose an exercise, try it, and check your result against the prediction below. Links to REA lead to the original case studies.
+
+  ## Your first build
+
+  1. Describe a single behavior or drop a file into the [builder](http://127.0.0.1:3000). Try the [sample CSV](../examples/sightings.csv) or [Orbit Notes HTML](../examples/orbit-notes/index.html). A brief can name the feature you want to keep and the change you want to make.
+  2. Choose **RAIL it**. Check the included behavior and open the inspection report to see what came from your file. If the file alone gives too few clues, name a supported feature in the brief.
+  3. Test the examples below. Try changing one input at a time. The preview resets on reload.
+  4. Save **Download HTML** for a standalone app, or **Rails project** for editable source, the plan and a small Rails server. Neither download includes entries typed into the preview. Use the CSV or JSON controls to keep rows.
+
+  To run the extracted Rails project with Ruby 3.4, change into its folder and run the following commands.
+
+  ```sh
+  bundle install
+  bundle exec puma -b tcp://127.0.0.1:3001
+  ```
+
+  Open [the extracted app](http://127.0.0.1:3001). Edit `index.html` to change its interface or behavior. The generated app uses browser storage when available. The JSON spec contains the original request, which may be private.
+
+  ## Find a walkthrough
+
+MARKDOWN
+
+items.each { |item| output << "- [#{item.fetch("title")}](##{item.fetch("id")})\n" }
+items.each do |item|
+  output << %Q(\n<a id="#{item.fetch("id")}"></a>\n\n## #{item.fetch("title")}\n\n#{item.fetch("intro")}\n\n)
+  output << "> #{item["prompt"]}\n\n" if item["prompt"]
+  item.fetch("steps").each_with_index { |step, i| output << "#{i + 1}. #{step}\n" }
+  output << "\n**Expected result**\n\n#{item.fetch("check")}\n\n#{item.fetch("scope")}\n"
+  output << "\n[Original REA walkthrough](#{item["source"]})\n" if item["source"]
+end
+output << "\nSee [how REA works](rea.md), [how the builder works](builder.md) and [engine compatibility](compatibility.md).\n"
+if ARGV == ["--check"]
+  abort "Run script/guide to refresh docs/how-to.md." unless File.read(path) == output
+else
+  File.write(path, output)
+end

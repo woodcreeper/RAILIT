@@ -11,7 +11,8 @@ module Rea
       db.execute("PRAGMA query_only = ON")
       tables = db.execute("PRAGMA main.table_list").filter_map do |_, name, type, count|
         next if name.start_with?("sqlite_")
-        { "name" => name, "type" => type, "column_count" => count }
+        names = type == "table" ? db.execute("SELECT name FROM pragma_table_info(?)", [name]).flatten : []
+        { "name" => name, "type" => type, "column_count" => count, "columns" => names }
       end.sort_by { |t| t["name"] }
       result = { "tables" => tables, "schema" => db.execute("SELECT type, name, sql FROM sqlite_schema ORDER BY name") }
       return result unless table

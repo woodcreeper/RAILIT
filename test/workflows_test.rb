@@ -14,8 +14,9 @@ class WorkflowsTest < ActiveSupport::TestCase
     refute first["records"].first.key?("normalized_result")
     id = output.dig("summary", "normalized_result", "parent_evidence_id")
     links = session.call("get_evidence_bundle", detail: "links", linked_evidence_id: id)
-    assert_equal 1, links["matching_records"]
-    assert_equal [id], links.dig("records", 0, "evidence_links")
+    assert_equal 3, links["matching_records"]
+    assert_equal 1, links["matching_links"]
+    assert_equal id, links.dig("rows", 0, "linked_evidence_id")
     page = session.call("inspect_analysis_view", source: { "kind" => "evidence-file", "path" => path, "evidence_id" => id },
       view: { "kind" => "inventory", "limit" => 1 })
     assert_equal 2, page.dig("normalized_result", "coverage", "total")

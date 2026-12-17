@@ -1,6 +1,8 @@
 <section class="toolbar">
   <div class="crumb"><a href="/">Workspace</a> <span>/</span> <%= @id == Report::SAMPLE ? "Sample analysis" : @report.comparison? ? "Comparison" : "Analysis" %></div>
   <aside>
+    <button class="plain" data-open="guide">CLI guide</button>
+    <button class="primary" data-open="new"><b>＋</b> New analysis</button>
     <% if @report.inventory? %><button data-open="compare"><svg viewBox="0 0 20 20"><path d="M2 6h15l-4-4M18 14H3l4 4"/></svg>Compare</button><% end %>
     <a class="button" href="<%= report_path(@id, format: :json) %>" download><svg viewBox="0 0 20 20"><path d="M10 2v11m-5-5 5 5 5-5M2 13v5h16v-5"/></svg>Export JSON</a>
   </aside>

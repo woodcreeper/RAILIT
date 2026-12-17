@@ -14,7 +14,7 @@ module Railit
     config.cache_store = :memory_store, { size: 96 << 20, expires_in: 3600 }
     config.session_store :cookie_store, key: "_railit", same_site: :strict
     config.action_controller.allow_forgery_protection = !Rails.env.test?
-    config.filter_parameters += [:file]
+    config.filter_parameters += [:file, :goal]
     config.public_file_server.enabled = true
     config.log_level = :warn
     config.content_security_policy do |policy|

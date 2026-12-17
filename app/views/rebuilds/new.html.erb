@@ -1,0 +1,41 @@
+<div class="studio">
+  <section class="mast">
+    <h1>LOVE IT? WANT IT?<br>DREAM IT? <em>RAILIT.<svg viewBox="0 0 240 20" aria-hidden="true" preserveAspectRatio="none"><path d="M3 15 Q94 -4 236 9 Q244 11 233 13 Q105 9 11 20Z"/></svg></em></h1>
+    <p>Flip It and Reverse It.</p>
+  </section>
+
+  <% if @report_id %>
+    <p class="notice">The file was inspected. <%= link_to "Open the report →", report_path(@report_id) %></p>
+  <% end %>
+  <% if @reattach %><p class="notice">Attach your file again to include it in this build.</p><% end %>
+  <%= form_with url: rebuilds_path, multipart: true, id: "composer" do |f| %>
+    <%= f.label :goal, "What do you want to rebuild?" %>
+    <%= f.text_area :goal, value: @goal, maxlength: 2000, rows: 3, placeholder: "Describe a feature, or drop a file here. Try “Make a searchable book log with fields for title, author and rating.”" %>
+    <div class="compose-bar">
+      <label class="attach" for="file">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 13 7-7a3 3 0 0 1 4 4L10 20A5 5 0 0 1 3 13L14 2M6 16l10-10"/></svg>
+        <span id="filename" aria-live="polite">Attach file</span>
+        <%= f.file_field :file %>
+      </label>
+      <button type="button" id="remove" aria-label="Remove file" hidden>×</button>
+      <button type="submit" class="primary launch"><span>RAIL it</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11"/></svg></button>
+    </div>
+  <% end %>
+  <div class="postscript">
+    <span><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="8" width="12" height="10" rx="2"/><path d="M6 8V6a4 4 0 0 1 8 0v2m-4 4v2"/></svg>Runs locally</span>
+    <%= link_to "Inspect an app or binary →", inspect_sample_path %>
+  </div>
+
+  <section class="starters">
+    <div class="section-head"><h2>Try an example</h2><%= link_to "All examples →", guide_path %></div>
+    <div class="examples">
+      <% Rebuild.examples.each do |id, (title, goal)| %>
+        <%= link_to root_path(example: id), class: "example", data: { prompt: goal } do %>
+          <%= render "sketch", id: id %>
+          <span><%= title %></span>
+          <span aria-hidden="true">↗</span>
+        <% end %>
+      <% end %>
+    </div>
+  </section>
+</div>

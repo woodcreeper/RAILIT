@@ -1,4 +1,9 @@
 #!/usr/bin/env ruby
+if ARGV.first == "--compat"
+  require_relative "../lib/rea/compat"
+  Rea::Compat.run(ARGV.drop(1))
+end
+
 require_relative "../config/boot"
 require_relative "../lib/rea"
 require_relative "../lib/rea/cli"

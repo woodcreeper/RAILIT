@@ -1,6 +1,4 @@
-class ReportsController < ActionController::Base
-  layout "application"
-  before_action :local_only
+class ReportsController < ApplicationController
   rescue_from Rea::Error, with: :invalid_input
 
   def show
@@ -44,10 +42,6 @@ class ReportsController < ActionController::Base
 
   private
 
-  def local_only
-    head :forbidden unless request.local?
-  end
-
   def upload
     file = params[:file]
     raise Rea::Error, "Select a file to analyze." unless file.is_a?(ActionDispatch::Http::UploadedFile)
@@ -55,20 +49,8 @@ class ReportsController < ActionController::Base
     Rea::Analysis.new.call(file.path, display_path: name)
   end
 
-  def cache_key(id)
-    "reports/#{session.id}/#{id}"
-  end
-
-  def fetch_record(id)
-    return Report.sample if id == Report::SAMPLE
-    Rails.cache.read(cache_key(id)) || raise(Rea::Error, "Report expired. Open the file again.")
-  end
-
   def store(record)
-    session[:active] = true
-    id = SecureRandom.hex(12)
-    Rails.cache.write(cache_key(id), record)
-    redirect_to report_path(id), status: :see_other
+    redirect_to report_path(retain(record)), status: :see_other
   end
 
   def invalid_input(error)

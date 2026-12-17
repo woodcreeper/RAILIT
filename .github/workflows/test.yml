@@ -14,3 +14,5 @@ jobs:
       - run: bin/rea doctor
       - run: bin/rails zeitwerk:check
       - run: bin/rails test
+      - run: node --test test/starter.test.js
+      - run: script/guide --check

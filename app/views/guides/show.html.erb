@@ -1,0 +1,41 @@
+<% content_for :title, "How to RAIL anything" %>
+<div class="manual">
+  <h1>How to RAIL anything.</h1>
+  <p class="lead">Pick one behavior. Predict what should happen. Try it in the preview and check the result.</p>
+  <ol class="recipe">
+    <li><strong>Describe it</strong>Give the <%= link_to "builder", root_path %> a short brief, a file, or both. Name the inputs and the result you expect.</li>
+    <li><strong>Check the evidence</strong>Use the <%= link_to "inspector", inspect_sample_path %> to check file structure. Compare the proposed features with the behavior you observed.</li>
+    <li><strong>Make it yours</strong>Test a tricky case. Save the standalone HTML or edit the Rails project. The ZIP includes your brief and a spec.</li>
+  </ol>
+  <div class="section-head">
+    <h2>Examples</h2>
+    <input type="search" id="find-lesson" placeholder="Search examples" aria-label="Search examples">
+  </div>
+  <p id="no-match" hidden>No matching examples. Try a format like CSV or a feature like timer.</p>
+  <% @lessons.each do |id, item| %>
+    <details id="<%= id %>">
+      <summary><span><small><%= item["category"] %></small><strong><%= item["title"] %></strong></span></summary>
+      <p><%= item["intro"] %></p>
+      <% if item["prompt"] %><blockquote><%= item["prompt"] %></blockquote><% end %>
+      <ol><% item["steps"].each do |step| %><li><%= step %></li><% end %></ol>
+      <p><b>Expected result</b> <%= item["check"] %></p>
+      <p class="scope"><%= item["scope"] %></p>
+      <div class="actions">
+        <% if item["prompt"] %>
+          <%= button_to "Build this example →", rebuilds_path, params: { goal: item["prompt"] }, class: "primary" %>
+        <% elsif (Rebuild::LABS + Rebuild::CSV_LESSONS).include?(id) %>
+          <%= button_to "Try the exercise →", rebuilds_path, params: { lesson: id }, class: "primary" %>
+        <% elsif %w[headers compare orbit].include?(id) %>
+          <%= link_to "Open inspector →", inspect_sample_path, class: "primary" %>
+        <% elsif id == "upload" %>
+          <%= link_to "Open builder →", root_path, class: "primary" %>
+        <% end %>
+        <% if filename = Guide::SAMPLES[id] %>
+          <%= link_to "Download #{filename}", guide_sample_path(id), download: true %>
+        <% end %>
+        <% if item["source"] %><%= link_to "REA walkthrough ↗", item["source"] %><% end %>
+      </div>
+    </details>
+  <% end %>
+  <p class="scope">A file can reveal structure, names and data types. A binary header alone can’t describe an app’s behavior. <a href="https://github.com/woodcreeper/RAILIT/blob/main/docs/rea.md">Read the REA specification →</a></p>
+</div>

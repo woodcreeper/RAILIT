@@ -8,7 +8,7 @@ module Rea
       @entries = {}
     end
 
-    def add(name, data, format, executable, sha: nil, architecture: nil, size: nil)
+    def add(name, data, format, executable, sha: nil, architecture: nil, size: nil, attributes: {})
       kind = format == "directory" ? "directory" : "file"
       category = case format
       when *CONTAINERS then "container"
@@ -18,7 +18,7 @@ module Rea
       else "resource"
       end
       sha ||= Digest::SHA256.hexdigest(data) if data
-      node_format = %w[javascript-bundle source-map].include?(format) ? "file" : format
+      node_format = %w[javascript-bundle source-map asar].include?(format) ? "file" : format
       state = name == "." ? "materialized" : "embedded"
       @entries[name] = {
         "logical_path" => name, "entry_kind" => kind, "artifact_kind" => category, "artifact_format" => format,
@@ -26,7 +26,7 @@ module Rea
         "encrypted" => false, "hash_status" => "verified", "source_location" => nil, "limitations" => [],
         "relationship_coverage" => "complete",
         "artifact_id" => sha && node(sha, node_format, data&.bytesize || 0, state, architecture)
-      }
+      }.merge(attributes)
     end
 
     def tree_digest
@@ -40,8 +40,9 @@ module Rea
       hash.hexdigest
     end
 
-    def evidence(subject)
+    def evidence(subject, metadata: nil, limitations: [])
       root = @entries.fetch(".")
+      root["format_metadata"] = metadata if metadata
       root_id = root["artifact_id"]
       rows = @entries.sort.map(&:last)
       children = Hash.new { |h, key| h[key] = [] }
@@ -87,9 +88,10 @@ module Rea
         graph["root_digest"] = subject["identity"].except("kind").merge("status" => "complete", "member_count" => rows.size - 1)
       end
       scope = CONTAINERS.include?(format) ? "container-entries" : "root"
-      graph.merge!("coverage" => { "scope" => scope, "status" => "complete" }, "provenance" => [], "limitations" => [])
+      limitations += ["Inventory covers root bytes only; child container entries were not examined."] if scope == "root"
+      graph.merge!("coverage" => { "scope" => scope, "status" => "complete" }, "provenance" => [], "limitations" => limitations)
       Evidence.create(subject, "inventory_artifact", graph, parameters: { "integrity_policy" => "fail" },
-        provider: PROVIDER, confidence: "observed")
+        provider: PROVIDER, confidence: "observed", limitations: limitations)
     end
 
     private

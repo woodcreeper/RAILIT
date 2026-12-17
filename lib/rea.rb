@@ -7,7 +7,11 @@ module Rea
 
   def self.path(value)
     raise Error, "Choose a local file or directory." unless value.is_a?(String) && !value.empty? && !value.include?("\0")
-    File.expand_path(value)
+    return File.expand_path(value) if File::ALT_SEPARATOR
+    path = value.start_with?("/") ? value : File.join(Dir.pwd, value)
+    parts = path.split("/").reject { |part| part.empty? || part == "." }
+    suffix = "/" if path.end_with?("/", "/.") && parts.any?
+    "/#{parts.join("/")}#{suffix}"
   end
 
   def self.read(path, limit: 64 << 20)
@@ -36,7 +40,12 @@ require_relative "rea/native"
 require_relative "rea/inventory"
 require_relative "rea/javascript"
 require_relative "rea/database"
+require_relative "rea/inspection"
 require_relative "rea/analysis"
+require_relative "rea/extraction"
+require_relative "rea/formats"
 require_relative "rea/views"
+require_relative "rea/plist"
+require_relative "rea/target"
 require_relative "rea/session"
 require_relative "rea/discovery"

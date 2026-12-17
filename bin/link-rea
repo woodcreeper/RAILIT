@@ -1,0 +1,5 @@
+#!/usr/bin/env ruby
+require_relative "../lib/rea/compat"
+
+abort "Usage: bin/link-rea PATH_TO_BUILT_REA" unless ARGV.one?
+Rea::Compat.link(ARGV.first)

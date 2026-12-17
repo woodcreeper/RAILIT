@@ -4,11 +4,11 @@ class ReportsTest < ActionDispatch::IntegrationTest
   setup { host! "localhost" }
 
   test "sample, graph, filtering and JSON export use the same evidence" do
-    get root_path
+    get inspect_sample_path
     assert_response :success
     assert_select ".graph a", minimum: 1
     assert_select "tbody tr", count: Rea::Views.index(Report.sample).size
-    get root_path, params: { tab: "Modules", q: "countWords" }
+    get inspect_sample_path, params: { tab: "Modules", q: "countWords" }
     assert_select "tbody tr", count: 1
     get report_path("sample", format: :json)
     assert_equal Report.sample, Rea::Evidence.verify!(JSON.parse(response.body))

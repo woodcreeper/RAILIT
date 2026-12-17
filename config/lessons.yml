@@ -1,0 +1,212 @@
+- id: records
+  title: Field log
+  category: Builder
+  prompt: Build a searchable log called "Field notes" with fields for species, date, count and location.
+  intro: Turn an observation into a searchable record. Use this pattern for a book collection, a gear inventory or a contact list.
+  steps:
+    - Build the example, or replace the field names with your own.
+    - Record two sightings in different places. Search for one location.
+    - Edit the count on the matching row. Clear the search and export JSON.
+  check: The search shows one sighting. The export contains both and preserves the updated count.
+  scope: Entries store text. The export includes the full collection, even when a filter is active.
+
+- id: notes
+  title: Notes editor
+  category: Builder
+  prompt: Rebuild the notes editor with autosave, word count and a copy button.
+  intro: Recreate the single-document editor from the Orbit Notes sample.
+  steps:
+    - Build this example, or attach examples/orbit-notes/index.html with an empty brief.
+    - Type “one two” without the quotation marks. Add a second space between the words.
+    - Download the HTML, open it separately, type a new note and refresh with browser storage enabled.
+  check: The word count stays at two while the character count changes from seven to eight. The downloaded app restores the new note when storage is available.
+  scope: The preview uses temporary state. Downloads start empty. Browser settings can prevent storage or copying.
+
+- id: timer
+  title: Focus timer
+  category: Builder
+  prompt: Make a 25-minute focus timer with pause, reset and a dark theme.
+  intro: Test a long countdown quickly by changing its duration in the brief.
+  steps:
+    - Start the timer and pause it after the first change.
+    - Wait two seconds and check that the remaining time stayed still. Reset it.
+    - Choose Edit brief and replace 25-minute with 3-second. Run the new timer to the end.
+  check: The original resets to 25:00. The short timer stops at 00:00.
+  scope: An open page uses the elapsed clock time. Closing it stops the timer.
+
+- id: tasks
+  title: Packing checklist
+  category: Builder
+  prompt: Make a blue checklist called "Weekend packing".
+  intro: Check whether changing completion status also updates filtered views.
+  steps:
+    - Add Water and Map. Mark Water complete.
+    - Choose Active, then Completed.
+    - Uncheck Water in Completed and return to All.
+  check: Active initially contains Map. Completed contains Water until you uncheck it. Both items remain in All.
+  scope: This app stores one list per browser and title.
+
+- id: counter
+  title: Tally by fives
+  category: Builder
+  prompt: Make a purple counter called "Trail tally" starting at 10. Count by 5.
+  intro: Recover a counter’s initial value and step from a sequence of actions.
+  steps:
+    - Predict the display after two increments and one decrement.
+    - Press +5 twice, then press −5.
+    - Press Reset to check the starting value.
+  check: The display goes from 10 to 15 to 20 and back to 15. Reset restores 10.
+  scope: Reset restores the initial value in the brief.
+
+- id: upload
+  title: Rebuild a data entry form
+  category: Files
+  intro: Recover field labels from a local file without copying its records.
+  steps:
+    - Download sightings.csv from the guide and attach it in the builder. Leave the brief empty and press RAIL it.
+    - Compare the input labels with the header row. Add a test observation and export it as CSV.
+    - Repeat with a JSON array of objects, an HTML form or a standalone SQLite snapshot.
+  check: The CSV produces four inputs. The example row stays out of the app. The export contains only the row you entered.
+  scope: The builder reads up to 16 labels from one structure. SQLite uses the first ordinary table by name and skips its id column.
+
+- id: compare
+  title: Compare two builds
+  category: Inspector
+  intro: See which file changed when a new release kept the same filenames.
+  steps:
+    - Create a ZIP containing two text files. Open Inspector, choose New analysis and select the ZIP.
+    - Edit one file and save a second ZIP with the same layout.
+    - Choose Compare and select the second ZIP. Export the report as JSON.
+  check: The edited path appears as changed. The other file counts as unchanged.
+  scope: Comparison uses paths and file digests. It cannot tell why a developer made a change.
+
+- id: orbit
+  title: Follow an import
+  category: Inspector
+  intro: Use Orbit Notes to find the code responsible for counting words.
+  steps:
+    - Open the Inspector sample and select Modules.
+    - Search for countWords. Read the matching file path.
+    - Switch to Imports and find the reference to words.js.
+  check: The module lib/words.js exports countWords. The import comes from editor.js.
+  scope: The static graph follows selected imports. Browser behavior still needs a separate test.
+
+- id: dino
+  title: Dino speed curve
+  category: Browser
+  source: https://rea.tools/examples/dino-lab/
+  intro: Predict how quickly a runner speeds up from one update to the next.
+  steps:
+    - Start at 6 and count updates with no collisions.
+    - For each update, add 0.001 if the current speed is below 13.
+    - Compare the speeds after 1,000 and 4,000 updates.
+  check: The speed reaches 7.000 after 1,000 updates and 10.000 after 4,000.
+  scope: This exercise isolates acceleration. Jump height and collisions use separate rules.
+
+- id: notion
+  title: Notion clipboard formats
+  category: Electron
+  source: https://rea.tools/showcase/notion/
+  intro: Follow one line of formatted text from a page to Electron’s clipboard writer.
+  steps:
+    - Pick a short phrase and imagine it in bold.
+    - Compare the plain text with the HTML that carries the formatting.
+    - Follow the shared notion:clipboard:write message from the preload script to the main process in the case study.
+  check: Both formats carry the same words. Only the HTML includes markup for bold text.
+  scope: The preview shows the two representations. The linked study documents the desktop app’s message handling.
+
+- id: aegis
+  title: Aegis clock intervals
+  category: Android
+  source: https://rea.tools/showcase/aegis/
+  intro: Find the exact second when a 30-second clock interval rolls over.
+  steps:
+    - Start the clock at zero and label the first interval 0.
+    - Divide elapsed seconds by 30 and discard the fraction.
+    - Compare the results at 29, 30 and 31 seconds.
+  check: The interval changes from 0 to 1 at 30 seconds and stays at 1 through second 59.
+  scope: The exercise uses elapsed time alone. It needs no account details or login codes.
+
+- id: dx-ball
+  title: DX-Ball sound panning
+  category: Native
+  source: https://rea.tools/showcase/dx-ball/
+  intro: Turn a horizontal position into a left or right sound balance.
+  steps:
+    - Start with the midpoint of a 640-unit span.
+    - Multiply the position by 1.5625 and subtract 500 at the default scale.
+    - Compare positions 160 and 480 on opposite sides of the midpoint.
+  check: Position 320 gives zero pan. Positions 160 and 480 give −250 and +250.
+  scope: These numbers describe the balance setting. The sound you hear also depends on the playback system.
+
+- id: ctf
+  title: CTF masked sums
+  category: Puzzle
+  source: https://rea.tools/showcase/ctf/
+  intro: See how a mask chooses which codes contribute to a sum.
+  steps:
+    - Start with the two codes 3 and 4.
+    - Select both positions and add their values.
+    - Deselect the second position and compare the new total.
+  check: Selecting both positions gives 7. Selecting only the first gives 3.
+  scope: This small arithmetic puzzle illustrates one check from the challenge using invented numbers.
+
+- id: th04
+  title: TH04 ring angles
+  category: Geometry
+  source: https://rea.tools/showcase/th04/
+  intro: Rotate a ring of evenly spaced points without changing the gaps between them.
+  steps:
+    - Treat one clockwise turn as 256 angle units.
+    - Divide the turn into 16 equal gaps starting at zero.
+    - Add 40 units to every angle and wrap values of 256 or more around to zero.
+  check: The first two angles move from 0 and 16 to 40 and 56. The gap stays at 16 units.
+  scope: This diagram covers direction only. Movement speed and timing are independent of the spacing.
+
+- id: notes-web
+  title: Browser CSV export
+  category: Browser
+  source: https://rea.tools/guides/browser/
+  intro: Check whether a title containing a comma survives a CSV download as one field.
+  steps:
+    - Try the exercise or drop notes-web.zip in the builder. Create two notes and give one the title “Rain, then sun”.
+    - Export the records as CSV and open the download in a spreadsheet.
+    - Compare the header and both titles with your original entries.
+  check: The header reads id,title. The spreadsheet shows two data rows and keeps “Rain, then sun” in a single cell.
+  scope: The REA example fetches notes.json before download. This local exercise checks the exported file.
+
+- id: notes-electron
+  title: Electron CSV writer
+  category: Electron
+  source: https://rea.tools/first-investigation/
+  intro: Trace the Export notes button through four source files to find the destination of notes.csv.
+  steps:
+    - Extract notes-electron.zip and find the call to notes.exportCsv() in renderer.js.
+    - Match the notes:export message in preload.js with its handler in main.js.
+    - Read the destination in main.js and the column names in csv.js.
+  check: The handler targets notes.csv in the user’s Downloads folder. The first row reads id,title.
+  scope: Reading the example predicts the destination. Only a successful desktop export confirms a file was written there.
+
+- id: environments
+  title: A repeatable practice task
+  category: RL environments
+  source: https://rea.tools/guides/rl-environments/
+  intro: Design a practice task that rewards a specific change to a local record.
+  steps:
+    - Start with two sample records named Draft and Review.
+    - Rename Draft to Ready and read both records again.
+    - Award one point only if Ready and Review are present and Draft is gone, then restore the starting pair.
+  check: A correct rename earns one point. Creating a third record called Ready earns zero.
+  scope: This is a manual check of the reward rule. The full REA guide uses a recording, AgentEnv and Docker.
+
+- id: headers
+  title: Read an ELF header
+  category: Native
+  source: https://rea.tools/guides/native/
+  intro: Identify a program’s target processor from the first bytes of a file.
+  steps:
+    - Download x86_64-header.elf and choose New analysis in Inspector. Look for the ELF signature 7F 45 4C 46 in a hex viewer.
+    - Read the next two bytes. Values 02 and 01 indicate a 64-bit, little-endian file.
+    - At byte offset 18, read 3E 00 in little-endian order and compare it with the reported machine number.
+  check: The machine number is 62, which identifies x86_64.
+  scope: The sample contains a synthetic 64-byte header with no program code. A header describes the file format and architecture. Understanding program behavior takes further analysis.

@@ -1,0 +1,24 @@
+#!/usr/bin/env ruby
+require "json"
+require "open3"
+
+Dir.chdir(File.expand_path("..", __dir__))
+def read_result(*args)
+  data, status = Open3.capture2("bin/rea", *args, "--json")
+  abort "Failed to run #{args.join(" ")}" unless status.success?
+  JSON.parse(data)
+end
+
+checks = [
+  ["inspect-byte-entropy", "examples/sightings.csv"],
+  ["inspect-artifact", "examples/notes-web"],
+  ["inspect-artifact", "examples/notes-electron"],
+  ["inspect-artifact", "examples/orbit-notes"]
+]
+checks.each do |command, relative|
+  args = [command, File.expand_path(relative)]
+  native = read_result(*args)
+  reference = read_result("--compat", *args)
+  abort "Difference in #{command} #{relative}" unless native == reference
+  puts "Matched #{command} #{relative}"
+end
