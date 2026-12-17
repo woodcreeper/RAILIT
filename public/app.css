@@ -112,3 +112,21 @@ pre { background: #14221f; color: var(--lime); padding: 15px; overflow: auto; bo
   .graph svg { max-height: 150px }
   .graph { text-align: center }
 }
+
+@media (max-width: 660px) {
+  .path { min-width: 108px; gap: 6px }
+  th, td { min-width: 70px; padding-inline: 9px }
+  td .copy { font-size: 11px }
+}
+@media (max-width: 510px) {
+  .metrics { flex-wrap: wrap; gap: 14px }
+  .metrics div + div { margin: 0; padding: 0; border: none }
+  table, tbody, tr { display: block }
+  thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden }
+  tr { padding: 8px 14px; border-top: 1px solid var(--line) }
+  td { display: grid; grid-template-columns: 29% minmax(0, 1fr); gap: 8px; align-items: baseline; padding: 6px 0; border: none }
+  td::before { content: attr(data-label); font: 11px system-ui, sans-serif; color: var(--sub); text-transform: uppercase }
+  td .tag, td .copy { justify-self: start }
+  td .tag { white-space: normal }
+  .path { min-width: 0 }
+}

@@ -185,6 +185,7 @@ class RebuildsTest < ActionDispatch::IntegrationTest
     post rebuilds_path, params: { file: upload(write("items.csv", "A,B\n" + "x,y\n" * 530_000)) }
     follow_redirect!
     path = request.path
+    assert_select "h1", "Items"
     report_url = css_select(".spec a[href^='/reports/']").first["href"]
     delete report_url
     get path

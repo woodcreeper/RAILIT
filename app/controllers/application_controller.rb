@@ -2,7 +2,13 @@ class ApplicationController < ActionController::Base
   layout "application"
   before_action :local_only
 
+  helper_method :static_url
+
   private
+
+  def static_url(name)
+    "/#{name}?v=#{Rails.public_path.join(name).mtime.to_i}"
+  end
 
   def local_only
     head :forbidden unless request.local?

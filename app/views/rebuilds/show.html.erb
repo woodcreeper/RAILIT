@@ -15,6 +15,9 @@
     <% if @report_id %>
       <h2>File evidence</h2>
       <p><%= @build.source.signals.to_sentence.presence || "No behavior identified. The brief supplied the design." %></p>
+      <% if @build.source.fields.any? %>
+        <p><%= @build.source.fields.to_sentence %></p>
+      <% end %>
       <%= link_to "View inspection →", report_path(@report_id) %>
     <% end %>
     <h2><%= lesson && @build.plan["kind"] == "lab" ? "Try this" : "Included behavior" %></h2>

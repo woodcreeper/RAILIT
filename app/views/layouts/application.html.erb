@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta charset="utf-8">
   <%= csrf_meta_tags %>
-  <link rel="stylesheet" href="/app.css">
-  <link rel="stylesheet" href="/studio.css">
+  <link rel="stylesheet" href="<%= static_url('app.css') %>">
+  <link rel="stylesheet" href="<%= static_url('studio.css') %>">
   <link rel="icon" href="/mark.svg">
-  <script src="/app.js" defer></script>
+  <script src="<%= static_url('app.js') %>" defer></script>
 </head>
 <body class="<%= controller_name %>">
   <header><nav aria-label="Main navigation">

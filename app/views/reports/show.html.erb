@@ -17,7 +17,7 @@
     </button>
     <div class="metrics">
       <% @report.metrics.each do |key, number| %>
-        <div><strong><%= number %></strong><%= key.capitalize %></div>
+        <div><strong><%= number %></strong><%= (number == 1 ? key.to_s.singularize : key.to_s).capitalize %></div>
       <% end %>
     </div>
   </div>
@@ -50,7 +50,7 @@
             <tr>
               <% Array(row).each_with_index do |val, index| %>
                 <% col = @table[:columns][index] %>
-                <td>
+                <td data-label="<%= col %>">
                   <% if val.nil? || val == [] %>—
                   <% elsif %w[SHA-256 Before After].include?(col) %>
                     <button class="copy" title="Copy full digest" data-copy="<%= val %>"><%= val.first(12) %>…<%= val.last(6) %>

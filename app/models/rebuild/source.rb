@@ -16,6 +16,7 @@ class Rebuild
       result = record["normalized_result"]
       if ext == ".csv"
         observe(name, File.binread(file.path, 65_537) || "".b)
+        @title = File.basename(name, ".*").titleize if @fields.any?
       elsif file.size <= 2.megabytes
         observe(name, File.binread(file.path))
       end

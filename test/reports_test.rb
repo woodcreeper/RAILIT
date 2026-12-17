@@ -21,6 +21,8 @@ class ReportsTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_response :success
     assert_select "h1", "a.bin"
+    assert_select ".metrics div", /1File$/
+    assert_select "td[data-label='SHA-256'] button[data-copy]", count: 1
     url = request.path
     other = open_session
     other.host! "localhost"
