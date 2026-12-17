@@ -94,12 +94,16 @@ module Rea
         provider: PROVIDER, confidence: "observed", limitations: limitations)
     end
 
+    def self.artifact_id(sha, state)
+      facts = { "sha256" => sha }
+      facts["content_state"] = state if state == "virtual"
+      "art_#{Evidence.digest(facts)}"
+    end
+
     private
 
     def node(sha, format, size, state, architecture)
-      facts = { "sha256" => sha }
-      facts["content_state"] = state if state == "virtual"
-      id = "art_#{Evidence.digest(facts)}"
+      id = Inventory.artifact_id(sha, state)
       @nodes[id] ||= {
         "artifact_id" => id, "format" => format, "sha256" => sha, "size" => size, "media_type" => nil,
         "architecture" => architecture, "content_state" => state, "limitations" => []

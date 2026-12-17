@@ -186,7 +186,7 @@ module Rea
         when "export_evidence_bundle" then %w[writesFilesystem]
         when "extract_artifact", "reset_investigation" then %w[mutatesSession writesFilesystem]
         when "binary_session", "get_evidence_bundle", "inspect_evidence_bundle", "capabilities", "compare_bundles",
-             "list_unknowns", "verify_unknown_resolution", "inspect_analysis_settings", *Guidance::NAMES then []
+             "list_unknowns", "verify_unknown_resolution", "inspect_analysis_settings", *Guidance::NAMES, *Reconstruction::NAMES then []
         else %w[mutatesSession]
         end
         [requirement(name), detail == "complete" ? effects : []]

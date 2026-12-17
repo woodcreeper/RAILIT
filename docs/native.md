@@ -58,6 +58,26 @@ bin/rea analyze-javascript-application "$work/new" --json > "$work/new.json"
 
 Expect one changed label, one removed count and one added items field. This projection supports a single explicit object return from a directly exported function or arrow. Spreads, computed keys and nonliteral values can yield unknowns. `trace_javascript_semantics` traverses recorded relations in imported graphs. Its Ruby projection covers explicit object returns and literal fetch calls. It always reports partial coverage.
 
+## Compare a collection of builds
+
+Use `inspect_artifact` with `detail` set to `complete` on each build. Pass the returned evidence IDs to `cluster_artifacts` on the same connection.
+
+```json
+{
+  "members": [
+    {"label": "release", "evidence": {"kind": "retained-evidence", "evidence_id": "RELEASE_ID"}},
+    {"label": "candidate", "evidence": {"kind": "retained-evidence", "evidence_id": "CANDIDATE_ID"}}
+  ],
+  "detail": "complete"
+}
+```
+
+`families` groups byte-identical root files. Directories can have shared content without being byte-identical files. Check `shared_members` for matching content across the group and `partially_shared_members` for a subset. When inventory scopes disagree, read `unplaced_members` before drawing conclusions. Only the family list is paged.
+
+Run `compare_artifacts` for a pair, then pass its retained reference in the `comparisons` array of `find_changed_behavior`. The report marks static changes as candidates. It requires the source inventories and leaves runtime behavior unknown.
+
+`evaluate_reconstruction_coverage` takes a named `boundary_id` and a self-contained REA coverage document with its evidence bundle. It checks ownership, claim requirements, recorded verifier results and package proofs. Missing inventory, stale results and failures produce distinct reasons. It never launches a verifier or checks out a project.
+
 ## Choose a reader
 
 | Input | Native entry points and scope |
@@ -66,6 +86,7 @@ Expect one changed label, one removed count and one added items field. This proj
 | Apple resources | `open_bundle_resources` binds an app for plist, keyed archive, keyed NIB and asset queries. `inspect-apple-ips` reads a crash report without joining executables. Keyed object tables remain data. |
 | Compiled files | `inspect-macho`, `list-architectures`, `inspect-macho-function-starts`, `inspect-pe-overlay`, `inspect-pe-certificates`, `inspect-elf-notes` and `inspect-elf-debug-link`. Certificate metadata excludes trust verification. ELF core files and compressed notes are excluded. Only a caller-supplied debug candidate is opened. |
 | Build metadata | `inspect-go-binary` reads inline Go 1.18+ build records. `inspect-rust-binary` reads cargo-auditable dependency sections and compiler path hints. Both use a 128 MiB input cap. |
+| Compiled metadata | `inspect-baml` reads WPF markup records and leaves unknown serializers opaque. `inspect-v8-code-cache` reads cache headers and printable strings without loading V8. `inspect-kernel-module` reads uncompressed ELF relocatable module metadata and version declarations. |
 | Desktop and system files | `inspect-desktop-application` classifies runtime markers without launching the app. `inspect-electron-fuses` reads stored settings. `inspect-windows-shortcut` leaves targets unresolved. `inspect-kernel-build-config` and `inspect-devicetree` read embedded declarations. |
 | WebAssembly | `inspect-wasm-artifact` reads Core WASM section boundaries, imports and exports. `compare-wasm-interfaces` compares declared signatures. Instruction validation, text decompilation and execution are excluded. |
 | Saved web observations | `inspect-web-network-capture FILE har` reads HAR 1.2 metadata without URLs, headers or payloads. `inspect-playwright-trace` reads v10 ZIP metadata. `compare-web-screenshots` computes metrics for two supplied 8-bit RGB or RGBA PNGs. |

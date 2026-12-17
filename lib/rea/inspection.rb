@@ -18,8 +18,8 @@ module Rea
       @format = @manifest.fetch("root_format")
     end
 
-    def evidence(path:, integrity_policy:)
-      parameters = { "input_path" => path, "integrity_policy" => integrity_policy }.compact
+    def evidence(path:, integrity_policy:, parameters: nil)
+      parameters ||= { "input_path" => path, "integrity_policy" => integrity_policy }.compact
       result = inspection
       record = Evidence.create(@inventory["subject"], "inspect_artifact", result,
         provider: Inventory::PROVIDER, confidence: "observed", parameters: parameters,

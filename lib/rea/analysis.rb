@@ -11,7 +11,7 @@ module Rea
       @headers = []
     end
 
-    def call(path, operation: "analyze", display_path: nil, expected_sha256: nil, integrity_policy: nil, **options)
+    def call(path, operation: "analyze", display_path: nil, expected_sha256: nil, integrity_policy: nil, inspection_parameters: nil, **options)
       raise Error, "Only verified input is supported." unless integrity_policy.nil? || integrity_policy == "fail"
       absolute = Rea.path(path)
       name = display_path || absolute
@@ -45,7 +45,8 @@ module Rea
       inventory = @inventory.evidence(subject, metadata: archive.metadata, limitations: archive.limitations)
       return inventory if operation == "inventory_artifact"
       if operation == "inspect_artifact"
-        return Inspection.new(inventory).evidence(path: expected_sha256 ? nil : path, integrity_policy: integrity_policy)
+        return Inspection.new(inventory).evidence(path: expected_sha256 || inspection_parameters ? nil : path,
+          integrity_policy: integrity_policy, parameters: inspection_parameters)
       end
       js = @javascript.result
       operation = js["modules"].any? || format == "asar" || format == "directory" ? "analyze_javascript_application" : "inspect_artifact" if operation == "analyze"

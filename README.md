@@ -38,7 +38,7 @@ Keep the server on loopback with a single process. Session-scoped previews and r
 
 This repository contains a **partial native Ruby port** of [REA 7.1.0](https://github.com/morluto/rea/tree/9dbeed6bccef36703e9bfb9838f77d4bfb13997d). See the [current coverage table](docs/compatibility.md#check-coverage) and run `script/parity --native --missing` to compare the Ruby server with the pinned tool list. Shared names include partial implementations. The [native guide](docs/native.md) explains the supported inputs and host requirements.
 
-The optional `bin/rea --compat` process requires a separately linked REA checkout, Node and the original provider prerequisites. There is no automatic fallback. Check the two engines with `script/parity` and `script/compare-fixtures`.
+The optional `bin/rea --compat` process requires a separately linked REA checkout, Node and the original provider prerequisites. There is no automatic fallback. Check the two engines with `script/parity`, `script/compare-fixtures` and `script/compare-mcp`.
 
 ## Terminal
 

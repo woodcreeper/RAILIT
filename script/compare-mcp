@@ -1,0 +1,55 @@
+#!/usr/bin/env ruby
+require_relative "catalog"
+require "tmpdir"
+
+# Use a single stdio session per engine. Only local, non-executable fixtures
+# are selected. All fields, including provider and evidence IDs, must match.
+Dir.chdir(File.expand_path("..", __dir__))
+Dir.mktmpdir("railit-samples") do |dir|
+  sample = lambda do |name, data|
+    path = File.join(dir, name)
+    File.binwrite(path, data)
+    path
+  end
+  elf = "\x7fELF\x02\x01\x01".b.ljust(512, "\0")
+  elf[16, 48] = [2, 62, 1, 0, 64, 0, 0, 64, 56, 1, 64, 0, 0].pack("vvVQ<3Vv6")
+  elf[64, 56] = [4, 4, 128, 0, 0, 32, 32, 4].pack("V2Q<6")
+  elf[128, 32] = [4, 16, 3].pack("V3") + "GNU\0" + "A" * 16
+  image = sample.call("header.elf", elf)
+  cache = [0xc0de1234, 0x1fab, 0, 0x124a, 0x9911, 7, 0, 0].pack("V*") + "fixture"
+  link = [76].pack("V") + ["0114020000000000c000000000000046"].pack("H*") + "\0" * 60
+  markup = [12].pack("V") + "MSBAML".encode("UTF-16LE").b + [0, 96].pack("v2") * 3
+  markup << "\1\0" << [-1].pack("l<") << "\0\3" << [-638].pack("s<") << "\0\4\2"
+  csv = File.expand_path("examples/sightings.csv")
+
+  Catalog.new("--compat").connect do |upstream|
+    Catalog.new.connect do |ruby|
+      check = lambda do |name, **args|
+        expected = upstream.call(name, **args)
+        actual = ruby.call(name, **args)
+        changed = (expected.keys | actual.keys).reject { |key| expected[key] == actual[key] }
+        abort "#{name} differs in #{changed.join(", ")}" unless changed.empty?
+        puts "Matched #{name}#{args[:detail] ? " (#{args[:detail]})" : ""}"
+        actual
+      end
+      check.call("guided_workflows", action: "list")
+      check.call("inspect_file_strings", path: csv, detail: "complete")
+      check.call("inspect_file_strings", path: csv, detail: "summary")
+      check.call("inspect_byte_entropy", path: csv, detail: "summary")
+      check.call("inspect_cargo_manifest", path: sample.call("Cargo.toml", "[package]\nname=\"demo\"\nversion=\"1.0.0\"\n"))
+      api = JSON.generate(openapi: "3.0.0", info: { title: "Demo", version: "1" }, paths: {})
+      check.call("inspect_api_contract", path: sample.call("api.json", api), detail: "complete")
+      check.call("inspect_windows_shortcut", path: sample.call("empty.lnk", link))
+      check.call("inspect_baml", path: sample.call("ui.baml", markup), detail: "complete")
+      check.call("inspect_v8_code_cache", path: sample.call("demo.jsc", cache))
+      check.call("inspect_elf_notes", path: image)
+      check.call("inspect_elf_debug_link", path: image)
+      check.call("inspect_go_binary", path: image, detail: "complete")
+      check.call("inspect_electron_fuses", path: image)
+      check.call("inspect_desktop_application", path: File.expand_path("examples/orbit-notes"), detail: "complete")
+      app = check.call("inspect_artifact", path: File.expand_path("examples/orbit-notes/app.js"), detail: "complete")
+      ref = { kind: "retained-evidence", evidence_id: app.fetch("evidence_id") }
+      check.call("cluster_artifacts", members: %w[left right].map { |label| { label: label, evidence: ref } }, detail: "complete")
+    end
+  end
+end

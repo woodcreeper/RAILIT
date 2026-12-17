@@ -11,12 +11,13 @@ module Rea
     IMPORTED = JSON.parse(File.read(File.expand_path("../../config/rea_inputs.json", __dir__)), symbolize_names: true)
       .transform_keys(&:to_s).freeze
     GROUPS = [Apple, Packages, Captures, Darwin, Wasm, Pe, Electron, ElfTools, Clients,
-      Devicetree, Desktop, GoBuild, Rust, Shortcut].freeze
+      Devicetree, Desktop, GoBuild, Rust, Shortcut, V8Cache, KernelModule, Baml].freeze
     DESCRIPTIONS = {
       **Guidance::DESCRIPTIONS, **Captures::DESCRIPTIONS, **Wasm::DESCRIPTIONS,
       "compare_javascript_export_shapes" => "Compare properties on two direct object returns from exported JavaScript functions.",
       "trace_javascript_semantics" => "Follow recorded graph edges, direct exported object returns and literal fetch calls in JavaScript evidence.",
       "inspect_desktop_application" => "Identify possible desktop runtimes from local app metadata.",
+      "find_changed_behavior" => "Aggregate retained artifact comparisons into static behavior candidates. Requires the linked inventories.",
       "inspect_elf_notes" => "Read static notes in an ELF file. Core dumps are excluded.",
       "inspect_go_binary" => "Inspect inline Go 1.18+ compiler, module, dependency and build settings in a local executable.",
       "inspect_model_artifact" => "Inspect a safetensors file's tensor declarations and byte ranges without loading weights.",
@@ -30,7 +31,8 @@ module Rea
     READERS = GROUPS.flat_map { |reader| reader::NAMES.map { |name| [name, reader] } }.to_h.freeze
     TOOLS = {
       **Settings::TOOLS,
-      **(READERS.keys + Guidance::NAMES + %w[inspect_file_strings compare_javascript_export_shapes trace_javascript_semantics]).to_h do |name|
+      **(READERS.keys + Guidance::NAMES + Reconstruction::NAMES + %w[inspect_file_strings compare_javascript_export_shapes
+        trace_javascript_semantics cluster_artifacts find_changed_behavior]).to_h do |name|
         description, *schema = IMPORTED.fetch(name)
         [name, [DESCRIPTIONS.fetch(name, description), *schema]]
       end,
@@ -84,11 +86,14 @@ module Rea
       args = arguments.transform_keys(&:to_s)
       raise Error, "Missing or unknown arguments for #{name}." unless (args.keys - properties.keys.map(&:to_s)).empty? && (required - args.keys).empty?
       return Guidance.call(name, args) if Guidance::NAMES.include?(name)
+      return Reconstruction.call(name, args) if Reconstruction::NAMES.include?(name)
       return @settings.snapshot(args) if name == "inspect_analysis_settings"
       return @settings.update(args) if name == "update_analysis_settings"
       return Unknowns.call(name, args, @unknowns, @records, @target.subject) if Unknowns::TOOLS.key?(name)
       return @target.call(name, args, @records, @unknowns) if Target::TOOLS.key?(name)
       return @target.open_resources(local(args["path"])) if name == "open_bundle_resources"
+      # MCP binds the request fields to artifact evidence. The CLI uses input_path.
+      inspection = args.dup if @absolute && name == "inspect_artifact"
       if name == "inspect_plist" && !args.key?("path") && @target.resources
         args["path"] = @target.resources.fetch("info_plist_path")
       end
@@ -129,6 +134,8 @@ module Rea
         value
       when *READERS.keys then reader.call(name, args)
       when "inspect_file_strings" then FileStrings.call(path, **args.transform_keys(&:to_sym))
+      when "inspect_artifact"
+        Analysis.new(settings: @settings).call(path, operation: name, inspection_parameters: inspection, **args.transform_keys(&:to_sym))
       when *Formats::TOOLS.keys then Formats.call(name, path, args)
       when "extract_artifact" then Extraction.call(path, settings: @settings, **args.transform_keys(&:to_sym))
       when "import_evidence_bundle" then return import(path)
@@ -136,9 +143,24 @@ module Rea
         a, b = args.values_at("left", "right").map { |p| load_records(local(p)).map { |r| r["evidence_id"] } }
         return { "shared" => a & b, "left_only" => a - b, "right_only" => b - a }
       when "inspect_analysis_view" then Views.project(resolve(args["source"]), args["view"])
+      when "find_changed_behavior"
+        items = args["comparisons"]
+        raise Error, "Supply 1–1024 comparisons." unless items.is_a?(Array) && items.size.between?(1, 1024)
+        comparisons = items.map { |item| resolve(item) }
+        Changes.new(@records).call(comparisons).tap { comparisons.each { |item| retain(item) } }
+      when "cluster_artifacts"
+        sources = []
+        Families.new(args) do |source|
+          item = resolve(source)
+          if item["operation"] == "inspect_analysis_view" && item.dig("normalized_result", "view", "kind") == "summary"
+            item = @records.fetch(item.dig("normalized_result", "parent_evidence_id")) { raise Error, "Complete inventory missing from session." }
+          end
+          sources << item
+          item
+        end.record.tap { retain_sources(sources) }
       when "compare_artifacts"
         sources = args.values_at("left", "right").map { |source| comparison_source(source) }
-        Views.compare(*sources).tap { sources.each { |source| retain(source) } }
+        Views.compare(*sources).tap { retain_sources(sources) }
       when "compare_application_versions" then Views.compare_modules(resolve(args["left"]), resolve(args["right"]))
       when "compare_javascript_export_shapes"
         ExportShapes.compare(resolve(args.delete("left")), resolve(args.delete("right")), args)
@@ -153,7 +175,7 @@ module Rea
         Analysis.new(settings: @settings).call(path, operation: name, **args.transform_keys(&:to_sym))
       end
       # These paths are CLI display metadata and are outside the evidence digest.
-      if @absolute && [ElfTools, Devicetree, Desktop, GoBuild, Shortcut, Packages].include?(reader)
+      if @absolute && [ElfTools, Devicetree, Desktop, GoBuild, Shortcut, Packages, V8Cache, KernelModule, Baml].include?(reader)
         record.delete("caller_input_path")
         record.delete("caller_input_paths")
       end
@@ -170,7 +192,7 @@ module Rea
       record
     rescue KeyError, TypeError, NoMethodError => e
       raise unless %w[inspect_analysis_view compare_artifacts compare_application_versions trace_application_feature
-        compare_javascript_export_shapes trace_javascript_semantics compare_wasm_interfaces].include?(name)
+        compare_javascript_export_shapes trace_javascript_semantics compare_wasm_interfaces cluster_artifacts find_changed_behavior].include?(name)
       raise Error, "Incompatible evidence or request shape (#{e.class})."
     end
 
@@ -190,6 +212,23 @@ module Rea
 
     def retain(record)
       @records[record.fetch("evidence_id")] = record
+    end
+
+    # An inline inspection carries its inventory. Verify all links before
+    # changing the session so a failed request leaves no partial imports.
+    def retain_sources(sources)
+      children = sources.flat_map do |source|
+        next [] unless source["operation"] == "inspect_artifact"
+        source.fetch("normalized_result").fetch("substeps").map do |step|
+          child = Evidence.verify!(step.fetch("evidence"))
+          id = child.fetch("evidence_id")
+          unless step["evidence_id"] == id && source["evidence_links"].include?(id) && step["operation"] == child["operation"]
+            raise Error, "Inspection substep does not match its evidence link."
+          end
+          child
+        end
+      end
+      (children + sources).each { |row| retain(row) }
     end
 
     def local(path)
