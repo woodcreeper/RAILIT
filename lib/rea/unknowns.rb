@@ -111,6 +111,11 @@ module Rea
       check_dependencies!(heads)
     end
 
+    def record_once(question, revisions, records)
+      id = identity(question.merge("scope_digest" => nil))
+      call("record_unknown", question, revisions, records) unless revisions.any? { |row| row["unknown_id"] == id }
+    end
+
     private
 
     def validate!(kind, value)

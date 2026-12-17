@@ -6,7 +6,7 @@ Flip It and Reverse It.
 
 Describe a feature, drop in a file, or do both. RAILIT inspects the input locally and builds a working starter for supported behaviors. Try it in the browser, save the standalone HTML, or download an editable Rails project.
 
-[How to RAIL anything](docs/how-to.md) · [Using the Ruby tools](docs/native.md) · [How REA works](docs/rea.md) · [Builder specification](docs/builder.md) · [Compatibility and setup](docs/compatibility.md)
+[How to RAIL anything](docs/how-to.md) · [Using the Ruby tools](docs/native.md) · [MCP tool index](docs/tools.md) · [How REA works](docs/rea.md) · [Builder specification](docs/builder.md) · [Compatibility and setup](docs/compatibility.md)
 
 ## Start
 

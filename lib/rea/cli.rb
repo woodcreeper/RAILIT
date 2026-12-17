@@ -67,6 +67,7 @@ module Rea
       elsif @path_key
         @args[@path_key] = argv.shift if argv.any?
         @args[:format] ||= argv.shift if @name == "inspect_web_network_capture" && argv.any?
+        @args[:output_directory] = argv.shift if @name == "export_web_scripts" && argv.any?
         if @name == "inspect_keyed_archive" && argv.any?
           @resources = @args[:path]
           @args[:path] = argv.shift
@@ -190,6 +191,7 @@ module Rea
       elsif @bound then " PATH"
       elsif @name == "inspect_keyed_archive" then " PATH [ARCHIVE]"
       elsif @name == "inspect_web_network_capture" then " PATH FORMAT"
+      elsif @name == "export_web_scripts" then " CAPTURE_PATH OUTPUT_DIRECTORY"
       elsif @command == "evidence-export" then " INPUT OUTPUT"
       elsif @path_key then @required.include?(@path_key.to_s) ? " PATH" : " [PATH]"
       elsif @request then @required.any? ? " REQUEST" : " [REQUEST]"

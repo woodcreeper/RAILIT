@@ -60,6 +60,8 @@ Expect one changed label, one removed count and one added items field. This proj
 
 ## Trace a saved web script
 
+If you already have a saved REA page inspection or browser scenario with script bytes, run `bin/rea export-web-scripts capture.json new-export --json`. Choose an unused directory name under an existing parent. The exporter checks recorded byte counts and SHA-256 hashes. It writes `manifest.json` and puts available sources in `files/`. Missing bodies remain listed as unavailable. It checks fields used by the export and leaves unrelated browser metadata unchecked. The file limit is 64 MiB per capture and 16 MiB per script.
+
 Try the [two-script example](../examples/script-export). Start in the repository root.
 
 ```sh
@@ -89,6 +91,27 @@ Use `inspect_artifact` with `detail` set to `complete` on each build. Pass the r
 
 Run `compare_artifacts` for a pair, then pass its retained reference in the `comparisons` array of `find_changed_behavior`. The report marks static changes as candidates. It requires the source inventories and leaves runtime behavior unknown.
 
+## Verify one reconstruction claim
+
+On a single MCP connection, inspect two separate files with `inspect_artifact`, then call `compare_artifacts` with the two retained references as `left` and `right`. Use the resulting comparison ID in this `verify_reconstruction` request.
+
+```json
+{
+  "specification": {
+    "name": "Release check",
+    "claims": [{
+      "claim_id": "sources",
+      "title": "The two file inventories match",
+      "kind": "structural-artifact",
+      "dimension": "overall",
+      "comparison_evidence_id": "COMPARISON_ID"
+    }]
+  }
+}
+```
+
+Try two independent copies of a text file, then change a line in the second copy and inspect it again. The first claim should pass and the second should fail. Using the same observation twice yields `unknown` and records an open question. Ruby currently supports overall structural claims only. The verdict covers the declared comparison. It says nothing about visual or behavioral equivalence.
+
 `evaluate_reconstruction_coverage` takes a named `boundary_id` and a self-contained REA coverage document with its evidence bundle. It checks ownership, claim requirements, recorded verifier results and package proofs. Missing inventory, stale results and failures produce distinct reasons. It never launches a verifier or checks out a project.
 
 `build_reconstruction_obligation_ledger` links reviewed obligations to their owners, tests, dependencies and contradictory evidence. The [worked example](../test/ledger_test.rb) shows a complete request and how a failed verification affects the result. Ruby checks the supplied records. It cannot establish that a reported test actually ran. Automatic obligation generation from application graphs and qualification of process captures are outside this implementation.
@@ -99,6 +122,7 @@ Run `compare_artifacts` for a pair, then pass its retained reference in the `com
 | --- | --- |
 | Package or contract | `inspect-cargo-manifest`, `inspect-deb-package`, `inspect-oci-image-layout`, `inspect-erlang-beam`, `inspect-api-contract` for OpenAPI JSON or YAML, `inspect-model-artifact` for safetensors |
 | Apple resources | `open_bundle_resources` binds an app for plist, keyed archive, keyed NIB and asset queries. `inspect-apple-ips` reads a crash report without joining executables. Keyed object tables remain data. |
+| Apple applications | Pass an array of inspection references in `inventory_evidence` to `project_apple_application_graph`. It groups bundle paths and component hashes from complete inventories. Runtime hints are inferences. Native inventory treats IPA bytes as ZIP, so shallow iOS roots under `Payload/` need an imported IPA inventory. |
 | Compiled files | `inspect-macho`, `list-architectures`, `inspect-macho-function-starts`, `inspect-pe-overlay`, `inspect-pe-certificates`, `inspect-elf-notes` and `inspect-elf-debug-link`. Certificate metadata excludes trust verification. ELF core files and compressed notes are excluded. Only a caller-supplied debug candidate is opened. |
 | Build metadata | `inspect-go-binary` reads inline Go 1.18+ build records. `inspect-rust-binary` reads cargo-auditable dependency sections and compiler path hints. Both use a 128 MiB input cap. |
 | Compiled metadata | `inspect-baml` reads WPF markup records and leaves unknown serializers opaque. `inspect-v8-code-cache` reads cache headers and printable strings without loading V8. `inspect-kernel-module` reads uncompressed ELF relocatable module metadata and version declarations. |

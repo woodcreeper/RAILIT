@@ -11,7 +11,8 @@ module Rea
     IMPORTED = JSON.parse(File.read(File.expand_path("../../config/rea_inputs.json", __dir__)), symbolize_names: true)
       .transform_keys(&:to_s).freeze
     GROUPS = [Apple, Packages, Captures, Darwin, Wasm, Pe, Electron, ElfTools, Clients,
-      Devicetree, Desktop, GoBuild, Rust, Shortcut, V8Cache, KernelModule, Baml, Ledger, PythonPyc, Labview, WebScript].freeze
+      Devicetree, Desktop, GoBuild, Rust, Shortcut, V8Cache, KernelModule, Baml, Ledger, PythonPyc, Labview,
+      WebScript, WebExport, AppleGraph].freeze
     DESCRIPTIONS = {
       **Guidance::DESCRIPTIONS, **Captures::DESCRIPTIONS, **Wasm::DESCRIPTIONS,
       "compare_javascript_export_shapes" => "Compare properties on two direct object returns from exported JavaScript functions.",
@@ -21,6 +22,16 @@ module Rea
       "build_reconstruction_obligation_ledger" => "Assess explicitly reviewed obligations against supplied evidence, ownership, dependencies and verifier records.",
       "trace_web_source_location" => "Map a generated point to original positions and embedded text in a caller-paired, local source map.",
       "trace_web_module_imports" => "Trace ES imports from a verified local export with Ruby URL resolution and optional unscoped import mappings.",
+      "export_web_scripts" => "Save retained JavaScript from one local page or scenario capture into a new directory with a digest manifest.",
+      "project_apple_application_graph" => "Identify Apple bundle roles, components and runtime hints from a complete set of inventory pages.",
+      "inspect_adb_client" => "Report the path and version of the selected adb client.",
+      "inspect_apktool_client" => "Report the selected Apktool launcher, how it was chosen and its version.",
+      "inspect_pcap_client" => "Report the selected TShark and capinfos commands and versions.",
+      "inspect_baml" => "Read WPF compiled markup records without loading assemblies or running .NET.",
+      "inspect_keyed_archive" => "Read the object table, named roots, class descriptors and UID references in a Foundation keyed archive.",
+      "inspect_labview_artifact" => "Read RSRC metadata from a LabVIEW file or the largest supported embedded PE resource.",
+      "inspect_macho_function_starts" => "Page declared function starts and data-in-code ranges in one Mach-O slice.",
+      "inspect_kernel_module" => "Read an uncompressed ELF kernel module's declarations, symbol version entries and signature metadata.",
       "inspect_elf_notes" => "Read static notes in an ELF file. Core dumps are excluded.",
       "inspect_go_binary" => "Inspect inline Go 1.18+ compiler, module, dependency and build settings in a local executable.",
       "inspect_model_artifact" => "Inspect a safetensors file's tensor declarations and byte ranges without loading weights.",
@@ -43,6 +54,8 @@ module Rea
       **Target::TOOLS,
       **Unknowns::TOOLS,
       **Formats::TOOLS,
+      "verify_reconstruction" => ["Replay overall structural-artifact claims against retained comparisons. Inconclusive results open a question.",
+        { specification: Verification::SPECIFICATION }, %w[specification]],
       "extract_artifact" => ["Write selected members of a local directory or archive to a new directory.",
         { path: PATH, output_root: PATH, occurrence_ids: { type: "array", items: { type: "string" }, minItems: 1, uniqueItems: true },
           integrity_policy: { type: "string", enum: ["fail"] }, detail: DETAIL }, []],
@@ -112,6 +125,14 @@ module Rea
         @target.apple_input(args)
       elsif name == "compare_wasm_interfaces"
         %w[left right].each { |key| args[key] = resolve(args[key]) }
+      elsif reader == WebExport
+        local(args["output_directory"])
+        local(args["capture_path"]) if args.key?("capture_path")
+        args["capture"] = complete_source(args["capture"]) if args.key?("capture")
+      elsif reader == AppleGraph
+        items = args["inventory_evidence"]
+        raise Error, "Supply 1–1024 inventory records." unless items.is_a?(Array) && items.size.between?(1, 1024)
+        args["inventory_evidence"] = items.map { |item| complete_source(item) }
       elsif reader
         local(args.fetch(path_key.to_s)) if path_key
         if reader == WebScript
@@ -154,6 +175,9 @@ module Rea
         a, b = args.values_at("left", "right").map { |p| load_records(local(p)).map { |r| r["evidence_id"] } }
         return { "shared" => a & b, "left_only" => a - b, "right_only" => b - a }
       when "inspect_analysis_view" then Views.project(resolve(args["source"]), args["view"])
+      when "verify_reconstruction"
+        bundle = Evidence.bundle(@records.values, @unknowns)
+        Verification.call(name, args.merge("evidence_bundle" => bundle))
       when "find_changed_behavior"
         items = args["comparisons"]
         raise Error, "Supply 1–1024 comparisons." unless items.is_a?(Array) && items.size.between?(1, 1024)
@@ -162,10 +186,7 @@ module Rea
       when "cluster_artifacts"
         sources = []
         Families.new(args) do |source|
-          item = resolve(source)
-          if item["operation"] == "inspect_analysis_view" && item.dig("normalized_result", "view", "kind") == "summary"
-            item = @records.fetch(item.dig("normalized_result", "parent_evidence_id")) { raise Error, "Complete inventory missing from session." }
-          end
+          item = complete_source(source)
           sources << item
           item
         end.record.tap { retain_sources(sources) }
@@ -190,10 +211,18 @@ module Rea
         record.delete("caller_input_path")
         record.delete("caller_input_paths")
       end
-      if %w[analyze inspect_artifact analyze_javascript_application].include?(name)
+      case name
+      when "project_apple_application_graph" then retain_sources(args["inventory_evidence"])
+      when "export_web_scripts" then retain(args["capture"]) if args.key?("capture")
+      when "build_reconstruction_obligation_ledger"
+        args.dig("evidence_bundle", "records").each { |row| retain(row) }
+      when "analyze", "inspect_artifact", "analyze_javascript_application"
         record["normalized_result"].fetch("substeps", []).each { |step| retain(step.fetch("evidence")) }
       end
       retain(record)
+      if name == "verify_reconstruction" && (question = Verification.question(record))
+        Unknowns.record_once(question, @unknowns, @records)
+      end
       if detail == "summary" || (@absolute && !detail && properties[:detail] && JSON.generate(record).bytesize > @settings["delivery.agent_result_budget_bytes"])
         summary = Views.project(record, { "kind" => "summary" })
         retain(summary)
@@ -259,6 +288,16 @@ module Rea
         raise Error, "A path source accepts path and optional integrity_policy fail."
       end
       Analysis.new(settings: @settings).call(local(source["path"]), operation: "inventory_artifact")
+    end
+
+    def complete_source(source)
+      item = resolve(source)
+      return item unless item["operation"] == "inspect_analysis_view" && item.dig("normalized_result", "view", "kind") == "summary"
+      parent = item.dig("normalized_result", "parent_evidence_id")
+      raise Error, "Invalid summary link." unless item.fetch("evidence_links").include?(parent)
+      @records.fetch(parent) { raise Error, "Complete evidence missing from session." }
+    rescue TypeError
+      raise Error, "Invalid evidence summary."
     end
 
     def resolve(source)

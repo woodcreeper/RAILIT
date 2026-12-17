@@ -23,15 +23,15 @@ The link records the resolved Node executable and local checkout in ignored `tmp
 
 ## Check coverage
 
-Run `script/parity --native --missing` from a Ruby-only checkout. It starts RAILIT over stdio and compares its actual tool list against [the pinned catalog](../config/rea_tools.txt). It does not execute any listed tool. CI also checks that the count below agrees with the registry.
+Search the [MCP tool index](tools.md) for a particular name, or run `script/parity --native --missing` from a Ruby-only checkout. It starts RAILIT over stdio and compares its actual tool list against [the pinned catalog](../config/rea_tools.txt). It does not execute any listed tool. CI checks that the index and shared tool count agree with the registry. Run `script/tool-index` after changing the registry.
 
-With the reference checkout linked, `script/parity` compares live CLI help, tools and prompts from both processes. Add `--missing` to print the upstream-only names. Run `script/compare-fixtures` for the five CLI examples and `script/compare-mcp` for 19 stdio calls. The latter compares complete structured responses, including IDs and a query against retained evidence. It uses only local example files and temporary synthetic inputs. These checks cover specific inputs, including two views of the same file.
+With the reference checkout linked, `script/parity` compares live CLI help, tools and prompts from both processes. Add `--missing` to print the upstream-only names. Run `script/compare-fixtures` for the five CLI examples and `script/compare-mcp` for 21 stdio calls. The latter compares complete structured responses, including IDs and a query against retained evidence. It uses only local example files and temporary synthetic inputs. These checks cover specific inputs, including two views of the same file.
 
 | Advertised surface | REA | Ruby | Same names |
 | --- | ---: | ---: | ---: |
-| CLI commands | 231 | 121 | 72 |
-| CLI names including integrations | 233 | 121 | 73 |
-| MCP tools | 289 | 115 | 111 |
+| CLI commands | 231 | 124 | 74 |
+| CLI names including integrations | 233 | 124 | 75 |
+| MCP tools | 289 | 118 | 114 |
 | MCP prompts | 6 | 6 | 6 |
 
 A name match is a discovery check. It gives no guarantee of identical defaults, output, failure modes or optional provider behavior. All six prompt texts are available in Ruby. Some refer to tools available only in REA. Ruby adds `analyze`, `capabilities`, `inspect_evidence_bundle` and `inventory_artifact`. The linked process advertises the original catalog and is excluded from Ruby coverage.

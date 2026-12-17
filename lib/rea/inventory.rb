@@ -94,6 +94,33 @@ module Rea
         provider: PROVIDER, confidence: "observed", limitations: limitations)
     end
 
+    def self.validate!(graph)
+      raise Error, "Invalid inventory." unless graph.is_a?(Hash)
+      manifest, nodes = graph.values_at("manifest", "nodes")
+      unless manifest.is_a?(Hash) && graph["coverage"].is_a?(Hash) && %w[nodes occurrences edges integrity_contradictions limitations].all? { |key| graph[key].is_a?(Array) } &&
+          %w[scope status].all? { |key| (value = graph.dig("coverage", key)).is_a?(String) && !value.empty? }
+        raise Error, "Invalid inventory or coverage."
+      end
+      raise Error, "Invalid inventory entries." unless nodes.all?(Hash) && graph["limitations"].all?(String)
+      commitment = manifest.slice("root_artifact_id", "graph_sha256")
+      payload = graph.slice("nodes", "occurrences", "edges", "integrity_contradictions")
+      root = nodes.find { |node| node["artifact_id"] == manifest["root_artifact_id"] }
+      unless root && manifest["root_sha256"] == root["sha256"] && manifest["node_count"] == nodes.size &&
+          manifest["occurrence_count"] == graph["occurrences"].size && manifest["edge_count"] == graph["edges"].size &&
+          Evidence.digest(payload) == commitment["graph_sha256"] && manifest["manifest_id"] == "agm_#{Evidence.digest(commitment)}" &&
+          nodes.all? { |node| valid_node?(node) } &&
+          nodes.uniq { |node| node["artifact_id"] }.size == nodes.size
+        raise Error, "Inventory manifest differs from recorded nodes."
+      end
+      graph
+    end
+
+    def self.valid_node?(node)
+      sha = node["sha256"]
+      sha.is_a?(String) && Evidence::SHA.match?(sha) && node["format"].is_a?(String) &&
+        node["artifact_id"] == Inventory.artifact_id(sha, node["content_state"])
+    end
+
     def self.artifact_id(sha, state)
       facts = { "sha256" => sha }
       facts["content_state"] = state if state == "virtual"

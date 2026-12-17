@@ -4,7 +4,8 @@ require_relative "prompts"
 module Rea
   module Server
     MODIFIES_STATE = (Navigation::EDITS + %w[update_analysis_settings reset_investigation open_bundle_resources
-      open_binary close_binary export_evidence_bundle extract_artifact record_unknown update_unknown import_evidence_bundle]).freeze
+      open_binary close_binary export_evidence_bundle export_web_scripts extract_artifact record_unknown update_unknown
+      import_evidence_bundle verify_reconstruction]).freeze
 
     def self.start
       session = Session.new(absolute: true)

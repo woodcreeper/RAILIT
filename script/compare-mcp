@@ -62,6 +62,12 @@ Dir.mktmpdir("railit-samples") do |dir|
       app = check.call("inspect_artifact", path: File.expand_path("examples/orbit-notes/app.js"), detail: "complete")
       ref = { kind: "retained-evidence", evidence_id: app.fetch("evidence_id") }
       check.call("cluster_artifacts", members: %w[left right].map { |label| { label: label, evidence: ref } }, detail: "complete")
+      Dir.mkdir(File.join(dir, "Example.app"))
+      plist = sample.call("Example.app/Info.plist", "<plist><dict/></plist>")
+      inspection = check.call("inspect_artifact", path: File.dirname(plist), detail: "complete")
+      check.call("project_apple_application_graph", inventory_evidence: [
+        { kind: "retained-evidence", evidence_id: inspection.fetch("evidence_id") }
+      ])
     end
   end
 end
