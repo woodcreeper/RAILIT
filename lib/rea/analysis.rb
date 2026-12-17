@@ -2,7 +2,8 @@ module Rea
   class Analysis
     MAX_FILE_BYTES = 128 << 20
 
-    def initialize(entropy: true, &on_member)
+    def initialize(entropy: true, settings: nil, &on_member)
+      @settings = settings
       @entropy = entropy
       @on_member = on_member
       @inventory = Inventory.new
@@ -66,7 +67,7 @@ module Rea
     private
 
     def archive
-      @archive ||= Archive.new do |name, data, mode, attributes|
+      @archive ||= Archive.new(settings: @settings) do |name, data, mode, attributes|
         visit(name, data, mode, name, attributes: attributes)
         @on_member&.call(name, data) if data
       end

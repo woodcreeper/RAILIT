@@ -12,6 +12,7 @@ jobs:
         with:
           bundler-cache: true
       - run: bin/rea doctor
+      - run: script/parity --native
       - run: bin/rails zeitwerk:check
       - run: bin/rails test
       - run: node --test test/starter.test.js

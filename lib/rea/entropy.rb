@@ -48,7 +48,7 @@ module Rea
         bytes = read(io, [block_size, finish - start].min)
         counts = bytes.each_byte.tally
         counts.each { |byte, n| @counts[byte] += n }
-        value = entropy(counts, bytes.bytesize)
+        value = Entropy.compute(counts, bytes.bytesize)
         blocks << { "offset" => start, "length" => bytes.bytesize, "entropy" => value }
         level = value >= THRESHOLDS["high"] ? "high" : ("low" if value <= THRESHOLDS["low"])
         next unless level
@@ -67,7 +67,7 @@ module Rea
       {
         "artifact" => { "path" => path, "bytes" => size, "sha256" => @sha.hexdigest },
         "block_size" => block_size, "window" => { "offset" => offset, "length" => length },
-        "file_entropy" => entropy(@counts, size), "thresholds" => THRESHOLDS,
+        "file_entropy" => Entropy.compute(@counts, size), "thresholds" => THRESHOLDS,
         "blocks" => blocks, "runs" => runs, "limitations" => limitations
       }
     end
@@ -89,7 +89,7 @@ module Rea
       end
     end
 
-    def entropy(counts, size)
+    def self.compute(counts, size)
       value = 0.0
       counts.each_value do |n|
         p = n.fdiv(size)

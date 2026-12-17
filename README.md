@@ -6,7 +6,7 @@ Flip It and Reverse It.
 
 Describe a feature, drop in a file, or do both. RAILIT inspects the input locally and builds a working starter for supported behaviors. Try it in the browser, save the standalone HTML, or download an editable Rails project.
 
-[How to RAIL anything](docs/how-to.md) · [How REA works](docs/rea.md) · [Builder specification](docs/builder.md) · [Compatibility and setup](docs/compatibility.md)
+[How to RAIL anything](docs/how-to.md) · [Using the Ruby tools](docs/native.md) · [How REA works](docs/rea.md) · [Builder specification](docs/builder.md) · [Compatibility and setup](docs/compatibility.md)
 
 ## Start
 
@@ -36,7 +36,9 @@ Keep the server on loopback with a single process. Session-scoped previews and r
 
 ### REA compatibility
 
-This repository contains a **partial native Ruby port** of [REA 7.1.0](https://github.com/morluto/rea/tree/9dbeed6bccef36703e9bfb9838f77d4bfb13997d). For the complete upstream command and MCP catalogs, [link a separately built REA checkout](docs/compatibility.md) and use `bin/rea --compat`. The compatibility process requires Node and the original provider prerequisites. There is no automatic fallback. Check the two engines with `script/parity` and `script/compare-fixtures`.
+This repository contains a **partial native Ruby port** of [REA 7.1.0](https://github.com/morluto/rea/tree/9dbeed6bccef36703e9bfb9838f77d4bfb13997d). See the [current coverage table](docs/compatibility.md#check-coverage) and run `script/parity --native --missing` to compare the Ruby server with the pinned tool list. Shared names include partial implementations. The [native guide](docs/native.md) explains the supported inputs and host requirements.
+
+The optional `bin/rea --compat` process requires a separately linked REA checkout, Node and the original provider prerequisites. There is no automatic fallback. Check the two engines with `script/parity` and `script/compare-fixtures`.
 
 ## Terminal
 
@@ -96,13 +98,15 @@ Run `bin/rea --llms` for a command index or `bin/rea inspect-byte-entropy --sche
 | ZIP, TAR, TGZ and packed ASAR | Inventory and optional verified extraction to a fresh directory |
 | JavaScript, TypeScript and Electron | Static imports, literal dynamic imports and requires, exports, selected browser and IPC calls, local module traces |
 | HTML and source maps | External script references and source filenames, with no network requests |
-| ELF, PE and Mach-O | Header metadata, CPU family where recognized and universal Mach-O slices |
+| ELF, PE and Mach-O | File-backed navigation and selected symbols, ELF notes and debug links, PE overlays and certificate metadata, Mach-O slices, load commands and function starts |
 | SQLite | Offline schema and optional ordinary-table rows through `inspect-sqlite-database FILE --table NAME --row-limit 20` |
-| Maven, Gradle, NuGet, VSIX, Python wheels | Package metadata, selected dependencies and member information through dedicated CLI or MCP tools |
-| XML and binary property lists | Bounded property-list data and bundle metadata |
-| Arbitrary bytes | Streaming whole-file hash and Shannon entropy, windowed blocks and runs |
+| Maven, Gradle, NuGet, VSIX, Python wheels, Cargo, Debian and OCI | Local package metadata, selected dependencies and member information |
+| Apple resources | XML and binary plists, keyed archives, bundle metadata and crash reports |
+| Go, Rust, Erlang and WebAssembly | Build records, embedded crate graphs, BEAM declarations and Core WASM interfaces |
+| OpenAPI, safetensors and saved web observations | API declarations, tensor headers, HAR and Playwright metadata, PNG comparison |
+| Arbitrary bytes | Streaming whole-file hash, printable text, Shannon entropy, windowed blocks and runs |
 
-The port does not implement upstream decompilers, debugger integrations, device control, live capture, replay environments, agent installers, or all specialized formats and command options. Native results cover headers only. JavaScript analysis uses Oxc and cannot resolve every alias or computed call. Inspected code is never intentionally executed.
+The port does not implement upstream decompilers, debugger integrations, device control, live capture, replay environments, agent installers, or all specialized formats and command options. JavaScript analysis uses Oxc and cannot resolve every alias or computed call. Inspected code is never intentionally executed.
 
 Standard analysis accepts a file up to 128 MiB, up to 10,000 members and 256 MiB of expanded content. Individual source files over 2 MiB remain in the inventory with a parsing limitation. Links and unsupported archive members can prevent analysis. SQLite requires a standalone rollback-journal snapshot. The streaming entropy command supports up to 32,768 blocks per window. Saved evidence input is limited to 64 MiB.
 
@@ -111,6 +115,7 @@ Standard analysis accepts a file up to 128 MiB, up to 10,000 members and 256 MiB
 ```sh
 bin/rails test
 bin/rails zeitwerk:check
+script/parity --native
 node --test test/starter.test.js
 script/guide --check
 ```
@@ -123,9 +128,9 @@ One Apple Silicon Mac, Ruby 3.4.10 and REA 7.1.0 on Node 22.23.5. Each measureme
 
 | Command with JSON output | Ruby median | REA median | Ruby peak RSS¹ | REA peak RSS¹ |
 | --- | ---: | ---: | ---: | ---: |
-| Version | 189 ms | 154 ms | 26.7 MiB | 66.3 MiB |
-| Byte entropy, 1 MiB | 230 ms | 438 ms | 30.6 MiB | 126.9 MiB |
-| Inspect Orbit Notes | 186 ms | 1,243 ms | 27.3 MiB | 212.2 MiB |
+| Version | 264 ms | 176 ms | 30.1 MiB | 66.1 MiB |
+| Byte entropy, 1 MiB | 302 ms | 503 ms | 34.1 MiB | 126.7 MiB |
+| Inspect Orbit Notes | 256 ms | 1,496 ms | 30.9 MiB | 211.1 MiB |
 
 ¹ Median process peak from macOS `/usr/bin/time -l`. Wall time used a monotonic clock. Both entry points ran directly without clearing filesystem caches. Results depend on the input and host.
 

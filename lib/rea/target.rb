@@ -6,6 +6,8 @@ module Rea
   class Target
     PATH = { type: "string", minLength: 1, description: "Absolute local path" }.freeze
     TOOLS = {
+      "reset_investigation" => ["Discard evidence and questions while retaining the active target. An optional checkpoint is written first.",
+        { save_path: PATH, overwrite: { type: "boolean", enum: [false] } }, []],
       "open_binary" => ["Bind a local file or directory by SHA-256 for read-only artifact inspection. No code is run.",
         { path: PATH, provider_id: { type: "string", enum: ["auto", Inventory::PROVIDER["id"]] } }, %w[path]],
       "binary_session" => ["Report the active target, retained evidence counts and available static tools.",
@@ -15,7 +17,10 @@ module Rea
         { path: PATH, overwrite: { type: "boolean", enum: [false] } }, %w[path]]
     }.freeze
 
-    def initialize(absolute: true)
+    attr_reader :resources
+
+    def initialize(absolute: true, settings: nil)
+      @settings = settings
       @absolute = absolute
       @run_id = SecureRandom.uuid
       @started = Time.now.utc.iso8601(3)
@@ -34,6 +39,32 @@ module Rea
       Evidence.subject(path, sha256, @active["format"], @active["architecture"]) if @active
     end
 
+    def navigation
+      @navigation ||= Navigation.new(self, @settings)
+    end
+
+    def open_resources(path)
+      reply = Apple.call("open_bundle_resources", { "path" => path })
+      @navigation = nil
+      @resources = reply.fetch("result")
+      @active = nil
+      reply
+    end
+
+    def apple_input(args)
+      if resources
+        args["archive"] = args.delete("path") if args.key?("path")
+        args["resource_root"] = resources
+        args["path"] = resources.fetch("canonical_path")
+      elsif args.key?("path") && (!@active || args["path"].to_s.start_with?("/"))
+        local(args["path"])
+      else
+        args["archive"] = args.delete("path") if args.key?("path")
+        args["path"] = path
+        args["expected_sha256"] = sha256
+      end
+    end
+
     def call(name, args, records, unknowns)
       result = case name
       when "open_binary"
@@ -41,10 +72,22 @@ module Rea
           raise Error, "Only local artifact inspection is available."
         end
         @active = identify(local(args["path"]))
+        @resources = @navigation = nil
+        @active
       when "binary_session"
         status(args, records.values, unknowns)
       when "close_binary"
-        @active = nil
+        @navigation = @resources = @active = nil
+      when "reset_investigation"
+        raise Error, "Choose a new checkpoint path." unless args.fetch("overwrite", false) == false
+        summary = { "cleared_evidence_records" => records.size, "cleared_unknown_revisions" => unknowns.size,
+          "cleared_unknown_heads" => unknowns.map { |row| row["unknown_id"] }.uniq.size, "retained_target" => !!(@active || resources) }
+        if args.key?("save_path")
+          summary["saved_bundle"] = Target.export(local(args["save_path"]), records.values, unknowns)
+        end
+        records.clear
+        unknowns.clear
+        summary
       when "export_evidence_bundle"
         raise Error, "Choose a new destination." unless args.fetch("overwrite", false) == false
         Target.export(local(args["path"]), records.values, unknowns)
@@ -84,7 +127,7 @@ module Rea
     def identify(path)
       raise Error, "Choose the target itself, not a symbolic link." if File.symlink?(path)
       if File.directory?(path)
-        inventory = Analysis.new.call(path, operation: "inventory_artifact")
+        inventory = Analysis.new(settings: @settings).call(path, operation: "inventory_artifact")
         sha = inventory.dig("subject", "identity", "sha256")
         format = kind = "directory"
       else
@@ -129,25 +172,48 @@ module Rea
       }
       result["omitted_fields"] = %w[tool_availability.groups.effects] if detail == "summary"
       result.merge!(@active) if @active
+      if resources
+        result.merge!("open" => true, "resource_root" => resources, "session_kind" => "bundle_resources",
+          "analysis_provider_candidates_observed" => "not_applicable")
+      end
       result
     end
 
     def availability(detail)
       names = Session::TOOLS.keys.sort
-      groups = detail == "summary" ? { [] => names } : names.group_by do |name|
-        case name
+      groups = names.group_by do |name|
+        effects = case name
         when "export_evidence_bundle" then %w[writesFilesystem]
-        when "extract_artifact" then %w[mutatesSession writesFilesystem]
+        when "extract_artifact", "reset_investigation" then %w[mutatesSession writesFilesystem]
         when "binary_session", "get_evidence_bundle", "inspect_evidence_bundle", "capabilities", "compare_bundles",
-             "list_unknowns", "verify_unknown_resolution" then []
+             "list_unknowns", "verify_unknown_resolution", "inspect_analysis_settings", *Guidance::NAMES then []
         else %w[mutatesSession]
         end
+        [requirement(name), detail == "complete" ? effects : []]
       end
-      groups.map do |effects, tools|
-        group = { "names" => tools, "available" => true, "reason" => "available", "remediation" => nil }
+      groups.map do |(requirement, effects), tools|
+        group = { "names" => tools, "available" => !requirement,
+          "reason" => requirement ? "prerequisite_missing" : "available", "remediation" => requirement }
         group["effects"] = effects if detail == "complete"
         group
       end
+    end
+
+    def requirement(name)
+      bound = Darwin::NAMES.include?(name) && !Session::TOOLS.fetch(name)[1].key?(:path)
+      if (bound || Navigation::NAMES.include?(name)) && (!@active || @active["kind"] == "directory")
+        return "Open a local file with open_binary."
+      end
+      if bound && name != "demangle_swift" && !@active["format"].start_with?("mach-o")
+        return "Select a Mach-O file with open_binary."
+      end
+      if %w[decode_interface_builder inspect_asset_catalog].include?(name) && !resources && @active&.fetch("kind") != "directory"
+        return "Select an app bundle with open_bundle_resources."
+      end
+      tool = { "inspect_signature" => "codesign", "demangle_swift" => "swift-demangle" }[name]
+      return "Install #{tool} on macOS." if tool && Darwin::Reader::TOOLS.fetch(tool).none? { |p| File.executable?(p) }
+      return "Requires macOS assetutil." if name == "inspect_asset_catalog" && !File.executable?(Apple::AssetCatalog::TOOL)
+      Clients.requirement(name) if Clients::NAMES.include?(name)
     end
   end
 end

@@ -10,6 +10,7 @@ def read_result(*args)
 end
 
 checks = [
+  ["inspect-file-strings", "examples/sightings.csv"],
   ["inspect-byte-entropy", "examples/sightings.csv"],
   ["inspect-artifact", "examples/notes-web"],
   ["inspect-artifact", "examples/notes-electron"],

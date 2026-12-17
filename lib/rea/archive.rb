@@ -19,7 +19,9 @@ module Rea
       false
     end
 
-    def initialize(&visit)
+    def initialize(settings: nil, &visit)
+      @max_entries = settings ? settings["artifact.member_count"] : MAX_ENTRIES
+      @max_header = settings ? settings["asar.max_header_bytes"] : 16 << 20
       @visit = visit
       @seen = {}
       @remaining = MAX_BYTES
@@ -47,7 +49,7 @@ module Rea
       require "zip"
       @limitations << "ZIP inventory lists central-directory entries only. Non-entry bytes, including leading bytes before the first entry such as a self-extractor stub, an APK Signing Block before the central directory or a ZIP comment after it, are not occurrences."
       count = Zip::CentralDirectory.new.count_entries(StringIO.new(bytes))
-      raise Error, "Too many ZIP members." if count > MAX_ENTRIES
+      raise Error, "Too many ZIP members." if count > @max_entries
       zip = Zip::File.open_buffer(bytes)
       raise Error, "Duplicate or missing ZIP entries." unless count == zip.size
       zip.each do |entry|
@@ -131,6 +133,7 @@ module Rea
       prefix, length, payload, json_length = bytes.unpack("V4")
       raise Error, "Invalid ASAR header." unless prefix == 4 && length && length + 8 <= bytes.size &&
         payload == length - 4 && json_length && json_length <= length - 8
+      raise Error, "ASAR header exceeds the configured limit." if json_length > @max_header
       header = Rea.json(bytes.byteslice(16, json_length))
       raise Error, "Missing ASAR file tree." unless header.is_a?(Hash)
       visit_asar(header["files"], "", bytes, length + 8)
@@ -207,7 +210,7 @@ module Rea
 
     def emit(name, data, executable, attributes = {})
       name = name.dup.force_encoding("UTF-8")
-      raise Error, "Too many entries (maximum #{MAX_ENTRIES})." if @seen.size >= MAX_ENTRIES
+      raise Error, "Too many entries (maximum #{@max_entries})." if @seen.size >= @max_entries
       if name.empty? || !name.valid_encoding? || name.include?("\0") || name.include?("\\") || name.match?(/\A[A-Za-z]:\//) ||
           name.split("/", -1).intersect?(["", ".", ".."]) || @seen.key?(name)
         raise Error, "Unsafe or duplicate member path."

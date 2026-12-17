@@ -6,7 +6,7 @@ module Rea
     ELF = { 3 => "x86", 62 => "x86_64", 40 => "arm", 183 => "arm64", 8 => "mips", 243 => "riscv", 20 => "powerpc" }.freeze
     PE = { 332 => "x86", 34404 => "x86_64", 452 => "arm", 43620 => "arm64" }.freeze
 
-    def header(data)
+    def header(data, file_size: data.size)
       magic = data.unpack1("N")
       case magic
       when 0x7f454c46
@@ -29,7 +29,7 @@ module Rea
         return unless count && count.between?(1, 128) && 8 + count * stride <= data.size
         slices = count.times.map do |i|
           cpu, subtype, offset, size = data.unpack("@#{8 + i * stride}" + (stride == 20 ? "N4" : "N2Q>2"))
-          return if offset + size > data.size || offset < 8 + count * stride
+          return if offset + size > file_size || offset < 8 + count * stride
           { "architecture" => MACH[cpu], "subtype" => subtype, "offset" => offset, "length" => size }
         end
         { "format" => "mach-o-universal", "slices" => slices }

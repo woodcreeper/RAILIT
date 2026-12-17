@@ -3,15 +3,16 @@ require "tmpdir"
 
 module Rea
   class Extraction
-    def self.call(path, output_root: nil, occurrence_ids: nil, integrity_policy: nil, expected_sha256: nil)
+    def self.call(path, settings: nil, output_root: nil, occurrence_ids: nil, integrity_policy: nil, expected_sha256: nil)
       raise Error, "Only verified extraction is supported." unless integrity_policy.nil? || integrity_policy == "fail"
       output_root = File.join(Dir.tmpdir, "rea-extracted-#{SecureRandom.uuid}") if output_root.nil?
-      new(path, output_root).extract(occurrence_ids, integrity_policy, expected_sha256)
+      new(path, output_root, settings).extract(occurrence_ids, integrity_policy, expected_sha256)
     rescue SystemCallError => e
       raise Error, "Extraction failed. #{e.message}"
     end
 
-    def initialize(path, output)
+    def initialize(path, output, settings = nil)
+      @settings = settings
       source = Rea.path(path)
       unless output.is_a?(String) && output.start_with?("/") && !output.include?("\0") && !%w[. ..].include?(File.basename(output))
         raise Error, "Use an absolute output_root with an existing parent."
@@ -32,7 +33,7 @@ module Rea
 
     def extract(ids, policy, expected_sha256)
       bytes = {}
-      analysis = Analysis.new { |name, data| bytes[name] = data }
+      analysis = Analysis.new(settings: @settings) { |name, data| bytes[name] = data }
       record = analysis.call(@source, operation: "inventory_artifact", expected_sha256: expected_sha256)
       inventory = record.fetch("normalized_result")
       unless inventory.dig("coverage", "scope") == "container-entries"

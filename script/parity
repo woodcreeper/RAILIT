@@ -61,8 +61,12 @@ class Catalog
   end
 end
 
-abort "Usage: script/parity [--missing]" unless ARGV.empty? || ARGV == ["--missing"]
-upstream = Catalog.new("--compat").read
+abort "Usage: script/parity [--native] [--missing]" unless (ARGV - %w[--native --missing]).empty?
+upstream = if ARGV.include?("--native")
+  { "MCP tools" => File.readlines(File.expand_path("../config/rea_tools.txt", __dir__), chomp: true) }
+else
+  Catalog.new("--compat").read
+end
 native = Catalog.new.read
 format = "%-14s %8s %8s %8s %8s"
 puts format % %w[Catalog REA Rails Shared Missing]
@@ -70,7 +74,7 @@ upstream.each do |kind, names|
   shared = (names & native.fetch(kind)).size
   puts format % [kind, names.size, native.fetch(kind).size, shared, names.size - shared]
 end
-puts "CLI names include integrations. Shared names measure discovery only."
+puts "Shared names measure discovery only."
 if ARGV.include?("--missing")
   upstream.except("CLI commands").each do |kind, names|
     missing = (names - native.fetch(kind)).sort

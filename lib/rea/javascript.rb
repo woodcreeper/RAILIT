@@ -9,6 +9,7 @@ module Rea
     def initialize
       @modules, @calls, @packages, @maps, @limitations = [], [], [], [], []
       @paths = {}
+      @shapes = []
     end
 
     def visit(path, bytes)
@@ -46,7 +47,8 @@ module Rea
           { "from" => path, "specifier" => specifier, "to" => resolve(path, specifier) }
         end
       end
-      { "modules" => @modules, "imports" => imports, "calls" => @calls, "packages" => @packages, "source_maps" => @maps }
+      { "modules" => @modules, "imports" => imports, "calls" => @calls, "packages" => @packages,
+        "source_maps" => @maps, "export_shapes" => @shapes }
     end
 
     private
@@ -100,6 +102,11 @@ module Rea
         end
       end
       add_module(path, imports.compact, exports)
+      begin
+        @shapes.concat(ExportShapes.collect(parsed.program, path))
+      rescue Error => e
+        skip(path, e.message)
+      end
     end
 
     def member(node)

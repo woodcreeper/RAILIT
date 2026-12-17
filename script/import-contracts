@@ -1,0 +1,35 @@
+#!/usr/bin/env ruby
+# Refresh data from a trusted build of the pinned checkout. No executable code is imported.
+require_relative "../lib/rea/compat"
+Dir.chdir(File.expand_path("..", __dir__))
+root = File.realpath(ARGV.shift || "../rea")
+Rea::Compat.check(root)
+entries = JSON.parse(File.read(File.join(root, "dist/mcp-catalog.json"))).fetch("tools")
+index = entries.to_h { |entry| [entry.fetch("name"), entry] }.sort.to_h
+path = "config/rea_inputs.json"
+requested = (JSON.parse(File.read(path)).keys | ARGV).sort
+# Preserve the original constraints on shared fields. Drop options that require
+# another engine instead of advertising choices the Ruby reader will decline.
+omit = {
+  "inspect_api_contract" => %w[operations_path view],
+  "inspect_apple_ips" => %w[join_path max_join_bytes],
+  "inspect_erlang_beam" => %w[view],
+  "inspect_go_binary" => %w[include_string_literals max_string_literals max_string_literal_bytes max_string_bytes max_string_header_scan_bytes max_string_candidates],
+  "inspect_model_artifact" => %w[max_pickle_opcodes max_pickle_memo_entries view],
+  "inspect_playwright_trace" => %w[view],
+  "inspect_rust_binary" => %w[view],
+  "inspect_wasm_artifact" => %w[max_tool_bytes command_timeout_ms],
+  "inspect_web_network_capture" => %w[protobuf capture_timeout_ms]
+}
+rows = requested.map do |name|
+  entry = index.fetch(name)
+  schema = entry.fetch("inputSchema")
+  fields = schema.fetch("properties", {}).except(*omit.fetch(name, []))
+  fields["format"]["enum"] = %w[openapi-json openapi-yaml] if name == "inspect_api_contract"
+  fields["format"]["enum"] = %w[har] if name == "inspect_web_network_capture"
+  fields["include_diff_image"]["enum"] = [false] if name == "compare_web_screenshots"
+  fields["detail"]&.delete("description")
+  name.to_json + ": " + JSON.generate([entry.fetch("description").split(". ").first.delete_suffix(".") + ".", fields, schema.fetch("required", [])])
+end
+File.write("config/rea_tools.txt", index.keys.join("\n") + "\n")
+File.write(path, "{\n  " + rows.join(",\n  ") + "\n}\n")

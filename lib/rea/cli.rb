@@ -8,7 +8,8 @@ module Rea
                 "evidence-export" => "import_evidence_bundle" }.freeze
     BUILTINS = { "setup" => "Print local MCP configuration.", "doctor" => "Check the runtime and dependencies.",
                  "mcp" => "Start the local stdio server." }.freeze
-    FLAGS = { occurrence_ids: "occurrence-id", columns: "column" }.freeze
+    FLAGS = { occurrence_ids: "occurrence-id", columns: "column", record_ordinals: "record",
+      sensitive_values: "sensitive-value" }.freeze
 
     def run(argv)
       @started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
@@ -60,8 +61,16 @@ module Rea
       if @name == "inspect_sqlite_database" && @output[:columns] && !%w[csv tsv].include?(@output[:format])
         (@args[:columns] ||= []).concat(@output.delete(:columns).split(",").map(&:strip))
       end
-      if @path_key
-        @args[@path_key] = argv.shift
+      if @bound && !@target
+        @target = argv.shift || raise(Error, "Choose an input file.")
+        @args[:symbols] = argv.shift(argv.size) if @name == "demangle_swift"
+      elsif @path_key
+        @args[@path_key] = argv.shift if argv.any?
+        @args[:format] ||= argv.shift if @name == "inspect_web_network_capture" && argv.any?
+        if @name == "inspect_keyed_archive" && argv.any?
+          @resources = @args[:path]
+          @args[:path] = argv.shift
+        end
         if @command == "evidence-export"
           @destination = argv.shift || raise(Error, "Choose an output file.")
         end
@@ -73,6 +82,8 @@ module Rea
       raise Error, "Unexpected arguments." unless argv.empty?
       session = Session.new
       session.import(@bundle) if @bundle
+      session.call("open_bundle_resources", path: @resources) if @resources
+      session.call("open_binary", path: @target) if @target
       result = session.call(@name, @args)
       rendered = render(result)
       if @destination
@@ -88,7 +99,7 @@ module Rea
       when "setup"
         emit({ "mcpServers" => { "railit" => { "command" => RbConfig.ruby, "args" => [File.expand_path($PROGRAM_NAME), "mcp"] } } }, "json")
       when "doctor"
-        %w[zip sqlite3 oxc mcp].each { |lib| require lib }
+        %w[zip sqlite3 oxc mcp tomlrb chunky_png xz].each { |lib| require lib }
         emit({ "version" => VERSION, "ruby" => RUBY_VERSION, "sqlite" => SQLite3::SQLITE_VERSION,
           "oxc" => Oxc.oxc_version, "tools" => Session::TOOLS.size }, "json")
       when "mcp"
@@ -135,6 +146,7 @@ module Rea
       OptionParser.new do |o|
         o.require_exact = true
         o.banner = "bin/rea COMMAND [PATH | JSON | -] [OPTIONS]"
+        o.on("--target FILE", "Open a local document for this operation") { |value| @target = value }
         o.on("--json", "Print compact JSON") { @output[:format] = "json" }
         o.on("--format FORMAT", Output::FORMATS, Output::FORMATS.join(", ")) { |format| @output[:format] = format }
         o.on("--filter-output PATHS", "Select fields or slices, e.g. normalized_result.blocks[0,5]") { |paths| @output[:filter] = paths }
@@ -157,7 +169,7 @@ module Rea
     end
 
     def path_key(name, props)
-      (props.keys & %i[path input_path]).first unless name == "inspect_evidence_bundle"
+      (props.keys & %i[path input_path capture_path]).first unless name == "inspect_evidence_bundle"
     end
 
     def number(value)
@@ -171,24 +183,37 @@ module Rea
     def configure(parser, tool)
       description, props, @required = tool
       @path_key = path_key(@name, props)
+      @bound = Darwin::NAMES.include?(@name) && !@path_key
       @request = !@path_key && props.any? && @name != "compare_bundles"
       usage = if @name == "compare_bundles" then " LEFT RIGHT"
+      elsif @name == "demangle_swift" then " PATH SYMBOL..."
+      elsif @bound then " PATH"
+      elsif @name == "inspect_keyed_archive" then " PATH [ARCHIVE]"
+      elsif @name == "inspect_web_network_capture" then " PATH FORMAT"
       elsif @command == "evidence-export" then " INPUT OUTPUT"
-      elsif @path_key then " PATH"
+      elsif @path_key then @required.include?(@path_key.to_s) ? " PATH" : " [PATH]"
       elsif @request then @required.any? ? " REQUEST" : " [REQUEST]"
       else ""
       end
       parser.banner = "bin/rea #{@command}#{usage} [OPTIONS]\n#{description}"
-      return unless @path_key
-      props.except(@path_key).each do |key, spec|
+      return unless @path_key || @bound
+      props.except(@path_key, :symbols).each do |key, spec|
         flag = FLAGS.fetch(key) { key.to_s.tr("_", "-") }
+        if key == :format
+          parser.on("--input-format FORMAT", "--contract-format FORMAT", String) { |value| @args[key] = value }
+          next
+        end
         if spec[:type] == "boolean"
           parser.on("--#{flag}[=BOOLEAN]", TrueClass) { |value| @args[key] = value }
           next
         end
-        parser.on("--#{flag} VALUE", String, spec[:description].to_s) do |value|
+        flags = ["--#{flag} VALUE"]
+        flags << "--#{key.to_s.tr("_", "-")} VALUE" if %i[record_ordinals sensitive_values].include?(key)
+        parser.on(*flags, String, spec[:description].to_s) do |value|
           case spec[:type]
-          when "array" then (@args[key] ||= []) << value
+          when "array"
+            value = number(value) if spec.dig(:items, :type) == "integer"
+            (@args[key] ||= []) << value
           when "integer" then @args[key] = number(value)
           when "object" then @args[key] = Rea.json(value)
           else @args[key] = value
@@ -209,8 +234,9 @@ module Rea
       description, props, required = Session::TOOLS.fetch(name)
       result = {}
       if (path = path_key(name, props))
-        result["args"] = object({ path => props.fetch(path) }, [path])
-        fields = props.except(path).transform_keys do |key|
+        positional = name == "inspect_web_network_capture" ? [path, :format] : [path]
+        result["args"] = object(props.slice(*positional), positional.select { |key| required.include?(key.to_s) })
+        fields = props.except(*positional).transform_keys do |key|
           FLAGS.fetch(key, key.to_s).gsub(/[-_](.)/) { $1.upcase }
         end
         fields["evidence_output"] = { type: "string", description: "Save complete evidence in a new file." }

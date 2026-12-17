@@ -8,7 +8,33 @@ module Rea
                   filters: OBJECT, offset: NUMBER, limit: NUMBER, linked_evidence_id: { type: "string" },
                   traversal: { type: "string", enum: %w[direct retained-closure] },
                   link_status: { type: "string", enum: %w[missing retained all] } }.freeze
+    IMPORTED = JSON.parse(File.read(File.expand_path("../../config/rea_inputs.json", __dir__)), symbolize_names: true)
+      .transform_keys(&:to_s).freeze
+    GROUPS = [Apple, Packages, Captures, Darwin, Wasm, Pe, Electron, ElfTools, Clients,
+      Devicetree, Desktop, GoBuild, Rust, Shortcut].freeze
+    DESCRIPTIONS = {
+      **Guidance::DESCRIPTIONS, **Captures::DESCRIPTIONS, **Wasm::DESCRIPTIONS,
+      "compare_javascript_export_shapes" => "Compare properties on two direct object returns from exported JavaScript functions.",
+      "trace_javascript_semantics" => "Follow recorded graph edges, direct exported object returns and literal fetch calls in JavaScript evidence.",
+      "inspect_desktop_application" => "Identify possible desktop runtimes from local app metadata.",
+      "inspect_elf_notes" => "Read static notes in an ELF file. Core dumps are excluded.",
+      "inspect_go_binary" => "Inspect inline Go 1.18+ compiler, module, dependency and build settings in a local executable.",
+      "inspect_model_artifact" => "Inspect a safetensors file's tensor declarations and byte ranges without loading weights.",
+      "inspect_api_contract" => "Inspect declared OpenAPI operations in local JSON or YAML.",
+      "decode_interface_builder" => "Inspect keyed Interface Builder archives in an Apple bundle.",
+      "inspect_apple_ips" => "Inspect a local Apple IPS crash report without executable joins.",
+      "inspect_pe_certificates" => "List local PE certificate entries and selected PKCS#7 metadata without verifying signatures.",
+      "inspect_signature" => "Read signing metadata from a private snapshot with macOS codesign.",
+      "inspect_asset_catalog" => "Read Assets.car metadata in an Apple bundle with macOS assetutil."
+    }.freeze
+    READERS = GROUPS.flat_map { |reader| reader::NAMES.map { |name| [name, reader] } }.to_h.freeze
     TOOLS = {
+      **Settings::TOOLS,
+      **(READERS.keys + Guidance::NAMES + %w[inspect_file_strings compare_javascript_export_shapes trace_javascript_semantics]).to_h do |name|
+        description, *schema = IMPORTED.fetch(name)
+        [name, [DESCRIPTIONS.fetch(name, description), *schema]]
+      end,
+      **Navigation::NAMES.to_h { |name| [name, [Navigation.description(name), *IMPORTED.fetch(name).drop(1)]] },
       **Target::TOOLS,
       **Unknowns::TOOLS,
       **Formats::TOOLS,
@@ -24,7 +50,7 @@ module Rea
         { path: PATH, block_size: { type: "integer", enum: (8..16).map { |n| 2**n }, default: 4096, description: "Block size in bytes" }, offset: NUMBER.merge(default: 0, description: "First byte offset"), length: NUMBER.merge(description: "Number of bytes to inspect"), detail: DETAIL }, %w[path]],
       "inspect_sqlite_database" => ["Read SQLite schema and optionally sample an ordinary table.",
         { path: PATH, table: { type: "string" }, columns: { type: "array", items: { type: "string" } }, row_limit: NUMBER, row_offset: NUMBER, detail: DETAIL }, %w[path]],
-      "inspect_analysis_view" => ["Project a source (retained-evidence with evidence_id or evidence-file with path). Use view kind summary or page with collection, offset and limit.",
+      "inspect_analysis_view" => ["Project a retained-evidence or evidence-file source. Use summary, page, file-strings, native-inventory or byte-entropy (blocks or runs).",
         { source: OBJECT, view: OBJECT }, %w[source view]],
       "compare_artifacts" => ["Compare two inventories by logical path. Each side accepts kind path with a local path, evidence-file, retained-evidence or inline evidence.",
         { left: OBJECT, right: OBJECT }, %w[left right]],
@@ -40,25 +66,55 @@ module Rea
     }.freeze
 
     def initialize(absolute: false)
-      @target = Target.new(absolute: absolute)
+      @settings = Settings.new
+      @target = Target.new(absolute: absolute, settings: @settings)
+      @lock = Mutex.new
       @records = {}
       @unknowns = []
       @absolute = absolute
     end
 
     def call(name, arguments)
+      @lock.synchronize { dispatch(name, arguments) }
+    end
+
+    def dispatch(name, arguments)
       _, properties, required = TOOLS.fetch(name) { raise Error, "Unknown command #{name}." }
       raise Error, "Expected a JSON object." unless arguments.is_a?(Hash)
       args = arguments.transform_keys(&:to_s)
       raise Error, "Missing or unknown arguments for #{name}." unless (args.keys - properties.keys.map(&:to_s)).empty? && (required - args.keys).empty?
+      return Guidance.call(name, args) if Guidance::NAMES.include?(name)
+      return @settings.snapshot(args) if name == "inspect_analysis_settings"
+      return @settings.update(args) if name == "update_analysis_settings"
       return Unknowns.call(name, args, @unknowns, @records, @target.subject) if Unknowns::TOOLS.key?(name)
       return @target.call(name, args, @records, @unknowns) if Target::TOOLS.key?(name)
+      return @target.open_resources(local(args["path"])) if name == "open_bundle_resources"
+      if name == "inspect_plist" && !args.key?("path") && @target.resources
+        args["path"] = @target.resources.fetch("info_plist_path")
+      end
       if %w[inspect_artifact inventory_artifact extract_artifact inspect_plist].include?(name) && !args.key?("path")
         args["path"] = @target.path
         args["expected_sha256"] = @target.sha256
       end
-      path_key = properties.keys.find { |key| key == :path || key == :input_path }
-      path = local(args.delete(path_key.to_s)) if path_key
+      path_key = (properties.keys & %i[path input_path capture_path]).first
+      reader = READERS[name]
+      if reader == Darwin && !path_key
+        args.merge!("path" => @target.path, "expected_sha256" => @target.sha256)
+      elsif reader == Apple && name != "inspect_apple_ips"
+        @target.apple_input(args)
+      elsif name == "compare_wasm_interfaces"
+        %w[left right].each { |key| args[key] = resolve(args[key]) }
+      elsif reader
+        local(args.fetch(path_key.to_s)) if path_key
+        local(args["candidate_path"]) if args.key?("candidate_path")
+        %w[glue_paths candidate_paths].each do |key|
+          next unless args.key?(key)
+          raise Error, "Expected an array of paths." unless args[key].is_a?(Array)
+          args[key].each { |file| local(file) }
+        end
+      elsif path_key
+        path = local(args.delete(path_key.to_s))
+      end
       case name
       when "capabilities" then return { "version" => VERSION, "tools" => TOOLS.transform_values(&:first) }
       when "get_evidence_bundle" then return Discovery.call(@records.values, unknowns: @unknowns, **args.transform_keys(&:to_sym))
@@ -67,8 +123,14 @@ module Rea
       detail = args.delete("detail")
       raise Error, "Choose summary or complete." if detail && !DETAIL[:enum].include?(detail)
       record = case name
+      when *Navigation::NAMES
+        value = @target.navigation.call(name, args)
+        return value if value.key?("result")
+        value
+      when *READERS.keys then reader.call(name, args)
+      when "inspect_file_strings" then FileStrings.call(path, **args.transform_keys(&:to_sym))
       when *Formats::TOOLS.keys then Formats.call(name, path, args)
-      when "extract_artifact" then Extraction.call(path, **args.transform_keys(&:to_sym))
+      when "extract_artifact" then Extraction.call(path, settings: @settings, **args.transform_keys(&:to_sym))
       when "import_evidence_bundle" then return import(path)
       when "compare_bundles"
         a, b = args.values_at("left", "right").map { |p| load_records(local(p)).map { |r| r["evidence_id"] } }
@@ -78,6 +140,9 @@ module Rea
         sources = args.values_at("left", "right").map { |source| comparison_source(source) }
         Views.compare(*sources).tap { sources.each { |source| retain(source) } }
       when "compare_application_versions" then Views.compare_modules(resolve(args["left"]), resolve(args["right"]))
+      when "compare_javascript_export_shapes"
+        ExportShapes.compare(resolve(args.delete("left")), resolve(args.delete("right")), args)
+      when "trace_javascript_semantics" then Semantics.new(resolve(args["application"])).trace(args["query"])
       when "trace_application_feature" then Views.trace(resolve(args["application"]), args["seed"], args.fetch("direction", "both"))
       when "inspect_plist" then Plist.call(path, **args.transform_keys(&:to_sym))
       when "inspect_byte_entropy" then Entropy.inspect_file(path, **args.transform_keys(&:to_sym))
@@ -85,22 +150,31 @@ module Rea
         if name == "inspect_sqlite_database" && !args.empty? && !args.key?("table")
           raise Error, "Select a table to sample rows."
         end
-        Analysis.new.call(path, operation: name, **args.transform_keys(&:to_sym))
+        Analysis.new(settings: @settings).call(path, operation: name, **args.transform_keys(&:to_sym))
+      end
+      # These paths are CLI display metadata and are outside the evidence digest.
+      if @absolute && [ElfTools, Devicetree, Desktop, GoBuild, Shortcut, Packages].include?(reader)
+        record.delete("caller_input_path")
+        record.delete("caller_input_paths")
       end
       if %w[analyze inspect_artifact analyze_javascript_application].include?(name)
         record["normalized_result"].fetch("substeps", []).each { |step| retain(step.fetch("evidence")) }
       end
       retain(record)
-      if detail == "summary" || (@absolute && !detail && properties[:detail] && JSON.generate(record).bytesize > 32_768)
+      if detail == "summary" || (@absolute && !detail && properties[:detail] && JSON.generate(record).bytesize > @settings["delivery.agent_result_budget_bytes"])
         summary = Views.project(record, { "kind" => "summary" })
         retain(summary)
+        return summary if %w[inspect_file_strings inspect_byte_entropy].include?(name)
         return { "summary" => summary, "delivery" => { "kind" => "summary", "source" => { "kind" => "retained-evidence", "evidence_id" => record["evidence_id"] } } }
       end
       record
     rescue KeyError, TypeError, NoMethodError => e
-      raise unless %w[inspect_analysis_view compare_artifacts compare_application_versions trace_application_feature].include?(name)
+      raise unless %w[inspect_analysis_view compare_artifacts compare_application_versions trace_application_feature
+        compare_javascript_export_shapes trace_javascript_semantics compare_wasm_interfaces].include?(name)
       raise Error, "Incompatible evidence or request shape (#{e.class})."
     end
+
+    private :dispatch
 
     def import(path)
       rows = load_records(path)
@@ -134,7 +208,7 @@ module Rea
       unless (source.keys - %w[kind path integrity_policy]).empty? && source.fetch("integrity_policy", "fail") == "fail"
         raise Error, "A path source accepts path and optional integrity_policy fail."
       end
-      Analysis.new.call(local(source["path"]), operation: "inventory_artifact")
+      Analysis.new(settings: @settings).call(local(source["path"]), operation: "inventory_artifact")
     end
 
     def resolve(source)
