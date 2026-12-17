@@ -126,11 +126,11 @@ The standalone JavaScript tests use the Node test runner and no npm packages. Ed
 
 One Apple Silicon Mac, Ruby 3.4.10 and REA 7.1.0 on Node 22.23.5. Each measurement includes process startup. One warmup preceded five fresh processes per engine with alternating launch order. Both analysis commands returned identical parsed JSON on every run.
 
-| Command with JSON output | Ruby median | REA median | Ruby peak RSS¹ | REA peak RSS¹ |
+| Command | Ruby median | REA median | Ruby peak RSS¹ | REA peak RSS¹ |
 | --- | ---: | ---: | ---: | ---: |
-| Version | 264 ms | 176 ms | 30.1 MiB | 66.1 MiB |
-| Byte entropy, 1 MiB | 302 ms | 503 ms | 34.1 MiB | 126.7 MiB |
-| Inspect Orbit Notes | 256 ms | 1,496 ms | 30.9 MiB | 211.1 MiB |
+| Plain version | 53 ms | 137 ms | 16.4 MiB | 65.9 MiB |
+| Byte entropy, 1 MiB, JSON | 297 ms | 466 ms | 35.8 MiB | 126.8 MiB |
+| Inspect Orbit Notes, JSON | 236 ms | 1,234 ms | 32.8 MiB | 212.5 MiB |
 
 ¹ Median process peak from macOS `/usr/bin/time -l`. Wall time used a monotonic clock. Both entry points ran directly without clearing filesystem caches. Results depend on the input and host.
 

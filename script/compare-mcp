@@ -20,6 +20,13 @@ Dir.mktmpdir("railit-samples") do |dir|
   link = [76].pack("V") + ["0114020000000000c000000000000046"].pack("H*") + "\0" * 60
   markup = [12].pack("V") + "MSBAML".encode("UTF-16LE").b + [0, 96].pack("v2") * 3
   markup << "\1\0" << [-1].pack("l<") << "\0\3" << [-638].pack("s<") << "\0\4\2"
+  # A minimal RSRC version declaration and a synthetic CPython 3.11 code record.
+  rsrc = "RSRC\r\n\0\3LVARLBVW".b + [40, 88, 32, 8].pack("N4")
+  vi = rsrc + [4, 0x11000000].pack("NN") + rsrc + [0, 0, 32, 52, 88, 0].pack("N6")
+  vi << "vers" << [0, 16, 0, 0xffffffff, 0, 0, 0].pack("N7")
+  pyc = [3495, 0x0a0d, 0, 1234, 34].pack("vvV3") + "c" + [0, 0, 0, 1, 0].pack("V5")
+  pyc << "s" << [2].pack("V") << "\0\0)\1N)\0)\0s" << [0].pack("V")
+  pyc << "z\x08notes.pyz\x08<module>z\x08<module>" << [1].pack("V") << ("s" + [0].pack("V")) * 2
   csv = File.expand_path("examples/sightings.csv")
 
   Catalog.new("--compat").connect do |upstream|
@@ -41,6 +48,11 @@ Dir.mktmpdir("railit-samples") do |dir|
       check.call("inspect_api_contract", path: sample.call("api.json", api), detail: "complete")
       check.call("inspect_windows_shortcut", path: sample.call("empty.lnk", link))
       check.call("inspect_baml", path: sample.call("ui.baml", markup), detail: "complete")
+      check.call("inspect_labview_artifact", path: sample.call("example.vi", vi), detail: "complete")
+      check.call("inspect_python_pyc", path: sample.call("notes.pyc", pyc), detail: "complete")
+      bundle = %w[artifacts providers environments scenarios captures unknowns records].to_h { |key| [key, []] }
+      check.call("build_reconstruction_obligation_ledger", evidence_bundle: bundle.merge(evidence_format: 2),
+        reviewed_obligations: [], manifest: { bindings: [], contradictions: [] })
       check.call("inspect_v8_code_cache", path: sample.call("demo.jsc", cache))
       check.call("inspect_elf_notes", path: image)
       check.call("inspect_elf_debug_link", path: image)

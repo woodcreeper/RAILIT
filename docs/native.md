@@ -58,6 +58,19 @@ bin/rea analyze-javascript-application "$work/new" --json > "$work/new.json"
 
 Expect one changed label, one removed count and one added items field. This projection supports a single explicit object return from a directly exported function or arrow. Spreads, computed keys and nonliteral values can yield unknowns. `trace_javascript_semantics` traverses recorded relations in imported graphs. Its Ruby projection covers explicit object returns and literal fetch calls. It always reports partial coverage.
 
+## Trace a saved web script
+
+Try the [two-script example](../examples/script-export). Start in the repository root.
+
+```sh
+bin/rea trace-web-module-imports '{"manifest_path":"examples/script-export/manifest.json","script_index":0}' --json
+bin/rea trace-web-source-location '{"manifest_path":"examples/script-export/manifest.json","script_index":0,"source_map":{"path":"examples/script-export/files/modules/main.js.map","url":"https://example.test/modules/main.js.map"},"generated_position":{"line":2,"column":13}}' --json
+```
+
+The first command follows the import of `count` and reports script 1 as a captured candidate. The second finds the `label` declaration at line 2, column 13 of `src/main.ts`. Try column 12 to see the previous mapping. Lines start at 1 and columns count UTF-16 units from 0. Edit a copy of `main.js` and rerun either query. The check against the manifest will fail until the script and its recorded digest agree.
+
+Both commands read the selected local script under `files/`. Neither contacts a browser or fetches URLs. The import reader uses Oxc and Ruby URI for HTTP(S) imports, re-exports, literal dynamic imports and unscoped import maps. Computed specifiers remain unknown. The source reader decodes version 3 regular maps and inline indexed sections, with an 8 MiB map limit. External sections, codec worker options and specialized source-text views are unavailable. URL normalization, runtime metadata and evidence IDs may differ from REA.
+
 ## Compare a collection of builds
 
 Use `inspect_artifact` with `detail` set to `complete` on each build. Pass the returned evidence IDs to `cluster_artifacts` on the same connection.
@@ -78,6 +91,8 @@ Run `compare_artifacts` for a pair, then pass its retained reference in the `com
 
 `evaluate_reconstruction_coverage` takes a named `boundary_id` and a self-contained REA coverage document with its evidence bundle. It checks ownership, claim requirements, recorded verifier results and package proofs. Missing inventory, stale results and failures produce distinct reasons. It never launches a verifier or checks out a project.
 
+`build_reconstruction_obligation_ledger` links reviewed obligations to their owners, tests, dependencies and contradictory evidence. The [worked example](../test/ledger_test.rb) shows a complete request and how a failed verification affects the result. Ruby checks the supplied records. It cannot establish that a reported test actually ran. Automatic obligation generation from application graphs and qualification of process captures are outside this implementation.
+
 ## Choose a reader
 
 | Input | Native entry points and scope |
@@ -87,6 +102,7 @@ Run `compare_artifacts` for a pair, then pass its retained reference in the `com
 | Compiled files | `inspect-macho`, `list-architectures`, `inspect-macho-function-starts`, `inspect-pe-overlay`, `inspect-pe-certificates`, `inspect-elf-notes` and `inspect-elf-debug-link`. Certificate metadata excludes trust verification. ELF core files and compressed notes are excluded. Only a caller-supplied debug candidate is opened. |
 | Build metadata | `inspect-go-binary` reads inline Go 1.18+ build records. `inspect-rust-binary` reads cargo-auditable dependency sections and compiler path hints. Both use a 128 MiB input cap. |
 | Compiled metadata | `inspect-baml` reads WPF markup records and leaves unknown serializers opaque. `inspect-v8-code-cache` reads cache headers and printable strings without loading V8. `inspect-kernel-module` reads uncompressed ELF relocatable module metadata and version declarations. |
+| Python and LabVIEW | `inspect-python-pyc FILE` reads supported CPython 3.7–3.15 cache headers, names and code object metadata without invoking Python. Bytecode stays opaque. `inspect-labview-artifact FILE` reads standalone RSRC containers and the largest embedded PE resource. It reports section metadata and leaves diagram and program data undecoded. |
 | Desktop and system files | `inspect-desktop-application` classifies runtime markers without launching the app. `inspect-electron-fuses` reads stored settings. `inspect-windows-shortcut` leaves targets unresolved. `inspect-kernel-build-config` and `inspect-devicetree` read embedded declarations. |
 | WebAssembly | `inspect-wasm-artifact` reads Core WASM section boundaries, imports and exports. `compare-wasm-interfaces` compares declared signatures. Instruction validation, text decompilation and execution are excluded. |
 | Saved web observations | `inspect-web-network-capture FILE har` reads HAR 1.2 metadata without URLs, headers or payloads. `inspect-playwright-trace` reads v10 ZIP metadata. `compare-web-screenshots` computes metrics for two supplied 8-bit RGB or RGBA PNGs. |

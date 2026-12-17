@@ -1,0 +1,9 @@
+{
+  "version": 3,
+  "file": "main.js",
+  "sourceRoot": "../src",
+  "sources": ["main.ts"],
+  "names": ["label"],
+  "sourcesContent": ["import { count } from \"./notes.js\";\nexport const label = (notes: string[]) => count(notes) + \" notes\";\n"],
+  "mappings": "AAAA;AACA,aAAaA"
+}

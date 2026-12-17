@@ -1,8 +1,8 @@
 require "digest/sha2"
 require "json"
+require_relative "rea/version"
 
 module Rea
-  VERSION = "0.1.0"
   class Error < StandardError; end
 
   def self.path(value)
@@ -71,6 +71,12 @@ require_relative "rea/v8_cache"
 require_relative "rea/kernel_module"
 require_relative "rea/baml"
 require_relative "rea/reconstruction"
+require_relative "rea/ledger"
+require_relative "rea/python_pyc"
+require_relative "rea/labview"
+require_relative "rea/source_map"
+require_relative "rea/module_imports"
+require_relative "rea/web_script"
 require_relative "rea/guidance"
 require_relative "rea/image"
 require_relative "rea/navigation"

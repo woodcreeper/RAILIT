@@ -11,13 +11,16 @@ module Rea
     IMPORTED = JSON.parse(File.read(File.expand_path("../../config/rea_inputs.json", __dir__)), symbolize_names: true)
       .transform_keys(&:to_s).freeze
     GROUPS = [Apple, Packages, Captures, Darwin, Wasm, Pe, Electron, ElfTools, Clients,
-      Devicetree, Desktop, GoBuild, Rust, Shortcut, V8Cache, KernelModule, Baml].freeze
+      Devicetree, Desktop, GoBuild, Rust, Shortcut, V8Cache, KernelModule, Baml, Ledger, PythonPyc, Labview, WebScript].freeze
     DESCRIPTIONS = {
       **Guidance::DESCRIPTIONS, **Captures::DESCRIPTIONS, **Wasm::DESCRIPTIONS,
       "compare_javascript_export_shapes" => "Compare properties on two direct object returns from exported JavaScript functions.",
       "trace_javascript_semantics" => "Follow recorded graph edges, direct exported object returns and literal fetch calls in JavaScript evidence.",
       "inspect_desktop_application" => "Identify possible desktop runtimes from local app metadata.",
       "find_changed_behavior" => "Aggregate retained artifact comparisons into static behavior candidates. Requires the linked inventories.",
+      "build_reconstruction_obligation_ledger" => "Assess explicitly reviewed obligations against supplied evidence, ownership, dependencies and verifier records.",
+      "trace_web_source_location" => "Map a generated point to original positions and embedded text in a caller-paired, local source map.",
+      "trace_web_module_imports" => "Trace ES imports from a verified local export with Ruby URL resolution and optional unscoped import mappings.",
       "inspect_elf_notes" => "Read static notes in an ELF file. Core dumps are excluded.",
       "inspect_go_binary" => "Inspect inline Go 1.18+ compiler, module, dependency and build settings in a local executable.",
       "inspect_model_artifact" => "Inspect a safetensors file's tensor declarations and byte ranges without loading weights.",
@@ -111,6 +114,14 @@ module Rea
         %w[left right].each { |key| args[key] = resolve(args[key]) }
       elsif reader
         local(args.fetch(path_key.to_s)) if path_key
+        if reader == WebScript
+          local(args.fetch("manifest_path"))
+          %w[import_map source_map].each do |key|
+            next unless args.key?(key)
+            raise Error, "Supply a local #{key}." unless args[key].is_a?(Hash)
+            local(args[key]["path"])
+          end
+        end
         local(args["candidate_path"]) if args.key?("candidate_path")
         %w[glue_paths candidate_paths].each do |key|
           next unless args.key?(key)
@@ -175,7 +186,7 @@ module Rea
         Analysis.new(settings: @settings).call(path, operation: name, **args.transform_keys(&:to_sym))
       end
       # These paths are CLI display metadata and are outside the evidence digest.
-      if @absolute && [ElfTools, Devicetree, Desktop, GoBuild, Shortcut, Packages, V8Cache, KernelModule, Baml].include?(reader)
+      if @absolute && [ElfTools, Devicetree, Desktop, GoBuild, Shortcut, Packages, V8Cache, KernelModule, Baml, PythonPyc, Labview].include?(reader)
         record.delete("caller_input_path")
         record.delete("caller_input_paths")
       end

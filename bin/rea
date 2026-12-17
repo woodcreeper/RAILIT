@@ -1,4 +1,10 @@
 #!/usr/bin/env ruby
+if ARGV.size == 1 && %w[version -v --version].include?(ARGV.first)
+  require_relative "../lib/rea/version"
+  puts Rea::VERSION
+  exit
+end
+
 if ARGV.first == "--compat"
   require_relative "../lib/rea/compat"
   Rea::Compat.run(ARGV.drop(1))

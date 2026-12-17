@@ -1,0 +1,64 @@
+{
+  "capture_path": null,
+  "capture_sha256": null,
+  "capture_kind": "browser-scenario",
+  "source_evidence_id": null,
+  "capture_completeness": {
+    "status": "complete",
+    "equality_eligible": true,
+    "missing_sections": [],
+    "truncated_sections": []
+  },
+  "output_directory": "/example",
+  "analysis_input": {
+    "input_path": "/example/files",
+    "format": "directory"
+  },
+  "scripts": [
+    {
+      "source": {
+        "kind": "scenario-response",
+        "transaction_id": "example-0",
+        "request_sequence": 1,
+        "response_sequence": 2,
+        "status": 200
+      },
+      "url": "https://example.test/modules/main.js",
+      "content": {
+        "state": "exported",
+        "relative_path": "modules/main.js",
+        "layout": "isolated",
+        "layout_reason": "Synthetic example.",
+        "sha256": "21dd94e4f5680e98eb3d0e04830fe6bc5a34fa93625064d33488bac4f0f3c10a",
+        "bytes": 91,
+        "media_type": "text/javascript",
+        "redacted": false,
+        "representation": "browser-decoded-response-bytes"
+      }
+    },
+    {
+      "source": {
+        "kind": "scenario-response",
+        "transaction_id": "example-1",
+        "request_sequence": 3,
+        "response_sequence": 4,
+        "status": 200
+      },
+      "url": "https://example.test/modules/notes.js",
+      "content": {
+        "state": "exported",
+        "relative_path": "modules/notes.js",
+        "layout": "isolated",
+        "layout_reason": "Synthetic example.",
+        "sha256": "d5dfa86100fe20f9eecc26105f06ba1bec6f45b0c88658dd859a367272d13906",
+        "bytes": 44,
+        "media_type": "text/javascript",
+        "redacted": false,
+        "representation": "browser-decoded-response-bytes"
+      }
+    }
+  ],
+  "limitations": [
+    "Synthetic training example. No page was captured."
+  ]
+}

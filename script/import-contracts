@@ -17,9 +17,11 @@ omit = {
   "inspect_go_binary" => %w[include_string_literals max_string_literals max_string_literal_bytes max_string_bytes max_string_header_scan_bytes max_string_candidates],
   "inspect_model_artifact" => %w[max_pickle_opcodes max_pickle_memo_entries view],
   "inspect_playwright_trace" => %w[view],
+  "inspect_python_pyc" => %w[view],
   "inspect_rust_binary" => %w[view],
   "inspect_wasm_artifact" => %w[max_tool_bytes command_timeout_ms],
-  "inspect_web_network_capture" => %w[protobuf capture_timeout_ms]
+  "inspect_web_network_capture" => %w[protobuf capture_timeout_ms],
+  "trace_web_source_location" => %w[view decode_timeout_ms]
 }
 rows = requested.map do |name|
   entry = index.fetch(name)
@@ -28,6 +30,12 @@ rows = requested.map do |name|
   fields["format"]["enum"] = %w[openapi-json openapi-yaml] if name == "inspect_api_contract"
   fields["format"]["enum"] = %w[har] if name == "inspect_web_network_capture"
   fields["include_diff_image"]["enum"] = [false] if name == "compare_web_screenshots"
+  if name == "trace_web_source_location"
+    require_relative "../lib/rea/source_map"
+    limits = fields.fetch("source_map_limits").fetch("properties")
+    limits.delete("codec_heap_mib")
+    limits.each { |field, spec| spec["maximum"] = Rea::SourceMap::LIMITS.fetch(field) }
+  end
   fields["detail"]&.delete("description")
   name.to_json + ": " + JSON.generate([entry.fetch("description").split(". ").first.delete_suffix(".") + ".", fields, schema.fetch("required", [])])
 end
